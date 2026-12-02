@@ -517,7 +517,7 @@
       .c-tags > div { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; }
       .c-tags > div::before { font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
       .c-funnel::before { content: "Funnel"; }
-      .c-method::before { content: "$ Method"; }
+      .c-method::before { content: "Method"; }
       .c-prod::before { content: "Product"; }
       .c-tags .pick, .c-tags .pill { width: 100%; }
       .c-tags .pick select { width: 100%; }
@@ -823,6 +823,21 @@
     .callqr-code svg { width: 100%; height: 100%; display: block; }
     .callqr-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
     .callqr-actions .btn { text-decoration: none; }
+  
+    /* Centre: Date, Address, Contact, Type, Funnel, Method, Product, revenue, comission, paid, Install/Task Date */
+    @media (min-width: 701px) {
+      .lhead > div.center { text-align: center; justify-content: center; align-items: center; }
+      .ltable .lrow > .c-when, .ltable .lrow > .c-addr,
+      .ltable .lrow > .c-tags > .c-type, .ltable .lrow > .c-tags > .c-funnel, .ltable .lrow > .c-tags > .c-method, .ltable .lrow > .c-tags > .c-prod,
+      .ltable .lrow > .c-ext > .x-T, .ltable .lrow > .c-ext > .x-U, .ltable .lrow > .c-ext > .x-V, .ltable .lrow > .c-ext > .x-W, .ltable .lrow > .c-ext > .x-X {
+        text-align: center !important; justify-content: center !important; align-items: center !important;
+      }
+      .ltable .lrow .c-addr a { justify-content: center; text-align: center; }
+      .ltable .lrow .c-tags select, .ltable .lrow .c-ext select { text-align: center; text-align-last: center; }
+      .ltable .lrow .c-tags .cell-text, .ltable .lrow .c-ext .cell-text, .ltable .lrow .money-in .cell-text { text-align: center !important; }
+      .ltable .lrow .c-ext .xval, .ltable .lrow .c-ext .dim { text-align: center; width: 100%; }
+      .ltable .lrow .c-tags .pick, .ltable .lrow .c-tags .pill { justify-content: center; text-align: center; }
+    }
   </style>
 </head>
 <body>
@@ -920,7 +935,7 @@
           <div class="field"><label for="fFunnel">Funnel</label><select id="fFunnel"></select></div>
           <div class="field"><label for="fProd">Product</label><select id="fProd"></select></div>
         </div>
-        <div class="field"><label for="fPay">$ Method</label><select id="fPay"></select></div>
+        <div class="field"><label for="fPay">Method</label><select id="fPay"></select></div>
         <div class="field"><label for="fNotes">Notes</label><textarea id="fNotes"></textarea></div>
         <div class="btn-row">
           <button type="submit" class="btn primary" id="saveNextBtn" data-close="0">Save &amp; add next</button>
@@ -3285,7 +3300,7 @@ var qrcode = function() {
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v38 · Dec 2";
+    const APP_VERSION = "v39 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -3302,7 +3317,7 @@ var qrcode = function() {
     const STORE_COLUMNS = "lghc_crm_columns";
     const STORE_RANGE = "lghc_crm_date_range";
     const STORE_THEME = "crm_theme";
-    const FIELD_LABEL = { status: "Funnel", payment: "$ Method", product: "Product", type: "Type" };
+    const FIELD_LABEL = { status: "Funnel", payment: "Method", product: "Product", type: "Type" };
     const ROLLUP_HIDDEN = new Set(["bogus", "canceled opp.", "canceled order", "cold", "credit decline", "dead", "paid", "returned", "return", "appt. canceled", "supplies"]);
     const SECTION_LABEL = { "WORKING": "Working", "APPOINTMENTS": "Appointments", "3 DAY FOLLOW UP": "3 Day Follow Up", "TASKS": "Tasks", "INSTALLS": "Installs", "ADD OPPORTUNITY": "Add Opportunity", "": "Other" };
     const TAB_TITLES = { today: "Today", pipeline: "Pipeline", add: "Add Lead", settings: "Settings" };
@@ -3606,7 +3621,7 @@ var qrcode = function() {
         const rows = sec.rows || [];
         const isOOT = /out of term/i.test(sec.title);
         const body = rows.length
-          ? `<div class="pipe-head-wrap today-wrap"><div class="ltable pipe-head today-head" style="${tableStyle()}">${tableHead(isOOT ? "Age" : "Date", "Funnel", isOOT ? "Rent" : "$ Method")}</div></div><div class="ltable today-body" style="${tableStyle()}">${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
+          ? `<div class="pipe-head-wrap today-wrap"><div class="ltable pipe-head today-head" style="${tableStyle()}">${tableHead(isOOT ? "Age" : "Date", "Funnel", isOOT ? "Rent" : "Method")}</div></div><div class="ltable today-body" style="${tableStyle()}">${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
           : `<div class="empty">${esc(sec.errorMsg || "Nothing here")}</div>`;
         return `<div class="section"><div class="section-head"><h2>${esc(label(sec.title))}</h2><span class="count">${rows.length}</span></div>${body}</div>`;
       }).join("") + datalistsHtml();
@@ -3689,13 +3704,14 @@ var qrcode = function() {
       const minw = widths.reduce((a, b) => a + b, 0) + 10 * (widths.length - 1) + 24;
       return `--cols:${cols};--minw:${minw}px`;
     }
-    function tableHead(whenLabel = "Date", funnelLabel = "Funnel", methodLabel = "$ Method") {
+    const CENTER_COLS = new Set(["T", "U", "V", "W", "X"]);   // revenue, comission, paid, Install Date, Task Date
+    function tableHead(whenLabel = "Date", funnelLabel = "Funnel", methodLabel = "Method") {
       const xh = c => c.kind === "bool"
         ? `<div class="center hb x-${esc(c.col)}" title="${esc(c.header || c.col)} (column ${esc(c.col)})"><span class="hb-short">${esc(String(c.header || c.col).slice(0, 3))}</span><span class="hb-full">${esc(c.header || c.col)}</span></div>`
-        : `<div class="x-${esc(c.col)}" title="Column ${esc(c.col)}">${esc(c.header || c.col)}</div>`;
+        : `<div class="x-${esc(c.col)}${CENTER_COLS.has(c.col) ? " center" : ""}" title="Column ${esc(c.col)}">${esc(c.header || c.col)}</div>`;
       return `<div class="lhead" aria-hidden="true">
-        <div>Name</div><div>${esc(whenLabel)}</div><div>Address</div>
-        <div class="center">Contact</div><div>Type</div><div>${esc(funnelLabel)}</div><div>${esc(methodLabel)}</div><div>Product</div>
+        <div>Name</div><div class="center">${esc(whenLabel)}</div><div class="center">Address</div>
+        <div class="center">Contact</div><div class="center">Type</div><div class="center">${esc(funnelLabel)}</div><div class="center">${esc(methodLabel)}</div><div class="center">Product</div>
         ${extrasBefore().map(xh).join("")}
         <div>Notes</div>
         ${extrasAfter().map(xh).join("")}
@@ -3848,7 +3864,7 @@ var qrcode = function() {
       const method = o.paymentIsMoney
         ? (o.payment ? `<span class="pill money">${esc(o.payment)}</span>` : `<span class="dim">—</span>`)
         : (o.row && o.canEdit
-          ? `<input type="text" class="cell-text pay-text" data-field="payment" data-row="${o.row}" value="${esc(o.payment || "")}" placeholder="—" list="dl-payment" autocomplete="off" aria-label="$ Method for ${esc(o.name)}" />`
+          ? `<input type="text" class="cell-text pay-text" data-field="payment" data-row="${o.row}" value="${esc(o.payment || "")}" placeholder="—" list="dl-payment" autocomplete="off" aria-label="Method for ${esc(o.name)}" />`
           : (o.payment ? `<span class="xval">${esc(o.payment)}</span>` : `<span class="dim">—</span>`));
       return `
         <div class="lrow ${o.today ? "today" : ""}">
@@ -4076,7 +4092,7 @@ var qrcode = function() {
             <div class="field"><label for="edProduct">Product</label><select id="edProduct"><option value=""></option>${optionList(opts("product"), l.product)}</select></div>
           </div>
           <div class="row2">
-            <div class="field"><label for="edPay">$ Method</label><select id="edPay"><option value=""></option>${optionList(opts("payment"), l.payment)}</select></div>
+            <div class="field"><label for="edPay">Method</label><select id="edPay"><option value=""></option>${optionList(opts("payment"), l.payment)}</select></div>
             <div class="field"><label for="edType">Type</label><select id="edType"><option value=""></option>${optionList(opts("type"), l.type)}</select></div>
           </div>
           <div class="row2">
