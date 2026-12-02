@@ -57,7 +57,7 @@
       padding: calc(10px + var(--safe-top)) 16px 10px;
     }
     .head-row {
-      max-width: 1200px; margin: 0 auto;
+      max-width: 1680px; margin: 0 auto;
       display: flex; align-items: center; gap: 12px;
     }
     #menuBtn {
@@ -127,7 +127,7 @@
     .side-foot { margin-top: auto; padding: 12px 20px 0; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 
     /* ---------- LAYOUT ---------- */
-    main { max-width: 1200px; margin: 0 auto; padding: 14px 16px calc(28px + var(--safe-bottom)); }
+    main { max-width: 1680px; margin: 0 auto; padding: 14px 16px calc(28px + var(--safe-bottom)); }
     .view { display: none; }
     .view.active { display: block; animation: fade 160ms ease-out; }
     @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -247,7 +247,7 @@
     }
     .lhead, .lrow {
       display: grid;
-      grid-template-columns: minmax(128px, 1.1fr) 86px minmax(140px, 1.3fr) 110px 136px 100px 86px minmax(150px, 1.7fr) 88px;
+      grid-template-columns: minmax(120px, 0.9fr) 82px minmax(130px, 1fr) 106px 128px 96px 88px minmax(236px, 3fr) 48px;
       align-items: center; column-gap: 10px; padding: 0 12px;
     }
     .lhead {
@@ -279,7 +279,12 @@
     .c-prod small { font-size: 11.5px; color: var(--muted); }
     .c-prod .pill.product { height: auto; min-height: 24px; padding: 3px 8px; line-height: 1.2; }
     .pill.pay { background: transparent; color: var(--muted); padding: 0 2px; height: 18px; font-weight: 600; }
-    .c-notes .notes { -webkit-line-clamp: 2; padding: 0; background: none; border-radius: 0; font-size: 12.5px; color: var(--ink-2); }
+    .c-notes { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+    .c-notes .notes { -webkit-line-clamp: 3; padding: 0; background: none; border-radius: 0; font-size: 13px; line-height: 1.4; align-self: stretch; }
+    .note-add {
+      display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px;
+      border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
     .c-notes .notes.open { -webkit-line-clamp: unset; }
     .dim { color: #475569; }
     .ibtn {
@@ -293,6 +298,47 @@
     .ibtn.mail { color: #c4b5fd; border-color: rgba(196, 181, 253, 0.35); }
     .ibtn.note { color: var(--gold); }
     .ibtn.off { opacity: 0.25; pointer-events: none; }
+
+
+    /* ---------- SOFT WHITE CUSTOMER ROWS ---------- */
+    .ltable { background: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+    .ltable .lhead { background: #0b1220; border-bottom-color: #0b1220; color: #94a3b8; }
+    .ltable .lrow { background: #f8fafc; border-bottom-color: #e2e8f0; }
+    .ltable .lrow:nth-child(odd) { background: #f1f5f9; }
+    .ltable .lrow:hover { background: #e8eef6; }
+    .ltable .lrow.today { background: #fffbeb; }
+    .ltable .lrow.today::before { background: #f59e0b; }
+    .ltable .c-name b, .ltable .c-when b, .ltable .c-phone a { color: #0f172a; }
+    .ltable .c-name small, .ltable .c-when span, .ltable .c-prod small { color: #64748b; }
+    .ltable .c-when.is-today b { color: #b45309; }
+    .ltable .c-addr a { color: #334155; }
+    .ltable .c-addr svg { color: #94a3b8; }
+    .ltable .c-notes .notes { color: #334155; }
+    .ltable .dim { color: #cbd5e1; }
+    .ltable .pill { background: #e2e8f0; color: #1e293b; }
+    .ltable .pill.product { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    .ltable .pill.pay { background: transparent; color: #64748b; }
+    .ltable .pill.money { background: #dcfce7; color: #166534; }
+    .ltable .s-appt { background: #dbeafe; color: #1d4ed8; }
+    .ltable .s-phone { background: #fff; color: #334155; border: 1px solid #cbd5e1; }
+    .ltable .s-hot { background: #fee2e2; color: #b91c1c; }
+    .ltable .s-quoted { background: #f3e8ff; color: #7e22ce; }
+    .ltable .s-cgi { background: #fae8ff; color: #a21caf; }
+    .ltable .s-term { background: #e0f2fe; color: #0369a1; }
+    .ltable .s-sold { background: #dcfce7; color: #15803d; }
+    .ltable .s-installed { background: #fef3c7; color: #b45309; }
+    .ltable .s-rebate { background: #e2e8f0; color: #334155; }
+    .ltable .s-dead { background: #e5e7eb; color: #6b7280; }
+    .ltable .s-lead { background: #ccfbf1; color: #0f766e; }
+    .ltable .ibtn { background: #fff; border-color: #cbd5e1; color: #334155; }
+    .ltable .ibtn:active { background: #e2e8f0; }
+    .ltable .ibtn.call { color: #16a34a; border-color: #86efac; }
+    .ltable .ibtn.text { color: #0284c7; border-color: #7dd3fc; }
+    .ltable .ibtn.mail { color: #7c3aed; border-color: #c4b5fd; }
+    .ltable .ibtn.off { opacity: 0.35; }
+    .ltable .note-add { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
+    .ltable .note-add:active { background: #fef3c7; }
+    .ltable .note-add svg { color: #d97706; }
 
     /* iPad portrait and smaller: each opportunity becomes a compact block */
     @media (max-width: 1040px) {
@@ -536,8 +582,7 @@
     const FUNNELS = ["Appt", "Phone Appt", "Lead", "Hot", "Quoted", "CGI", "Term Check", "Sold", "Awaiting Rebate", "Installed", "Dead"];
     const PRODUCTS = ["WS", "System", "Furnace", "Boiler", "A/C", "Heat Pump", "Ductless", "Tankless", "WH", "Humidifier", "Filter", "Generator", "RO"];
     const ROLLUP_HIDDEN = new Set(["bogus", "canceled opp.", "canceled order", "cold", "credit decline", "dead", "paid", "returned", "return", "appt. canceled", "supplies"]);
-    const SECTION_ORDER = ["Working", "Appointments", "3 Day Follow Up", "Tasks", "Installs"];
-    const SHEET_SECTION = { "WORKING": "Working", "APPOINTMENTS": "Appointments", "3 DAY FOLLOW UP": "3 Day Follow Up", "TASKS": "Tasks", "INSTALLS": "Installs" };
+    const SECTION_LABEL = { "WORKING": "Working", "APPOINTMENTS": "Appointments", "3 DAY FOLLOW UP": "3 Day Follow Up", "TASKS": "Tasks", "INSTALLS": "Installs", "ADD OPPORTUNITY": "Add Opportunity", "": "Other" };
     const TAB_TITLES = { today: "Today", pipeline: "Pipeline", add: "Add Lead", settings: "Settings" };
     const SMS_QUICK = [
       "Hi {first}, it's Jamie from LG Home Comfort.",
@@ -808,15 +853,15 @@
         km: "",
         notes: String(r[7] || ""),
         today: false,
-        canEdit: false
+        canEdit: Boolean(lead)
       };
     }
     function leadToOpp(l) {
       const today = todayStr();
-      const sec = sectionFor(l);
+      const sec = l.section || "";
       let whenDate = l.date, whenLabel = "";
-      if (sec === "Tasks" && l.taskDate) { whenDate = l.taskDate; whenLabel = "Task"; }
-      if (sec === "Installs" && l.installDate) { whenDate = l.installDate; whenLabel = "Install"; }
+      if (sec === "TASKS" && l.taskDate) { whenDate = l.taskDate; whenLabel = "Task"; }
+      if (sec === "INSTALLS" && l.installDate) { whenDate = l.installDate; whenLabel = "Install"; }
       const time = !whenLabel ? fmtTime(l.timeFraction) : "";
       return {
         row: l.row,
@@ -841,7 +886,7 @@
     function tableHead(whenLabel = "Date", funnelLabel = "Funnel") {
       return `<div class="lhead" aria-hidden="true">
         <div>Name</div><div>${esc(whenLabel)}</div><div>Address</div><div>Phone</div>
-        <div class="center">Contact</div><div>${esc(funnelLabel)}</div><div>Product</div><div>Notes</div><div></div>
+        <div class="center">Contact</div><div>${esc(funnelLabel)}</div><div>Product</div><div>Notes</div><div class="center">Edit</div>
       </div>`;
     }
     function oppRow(o) {
@@ -856,10 +901,12 @@
       const mailBtn = o.email
         ? `<a class="ibtn mail" href="mailto:${esc(o.email)}" aria-label="Email ${esc(o.name)}" title="Email ${esc(o.email)}">${icon("mail", 18)}</a>`
         : `<span class="ibtn off">${icon("mail", 18)}</span>`;
-      const tools = [
-        o.row ? `<button class="ibtn note" data-act="note" data-row="${o.row}" aria-label="Add note" title="Add note">${icon("note", 18)}</button>` : "",
-        o.row && o.canEdit ? `<button class="ibtn" data-act="edit" data-row="${o.row}" aria-label="Edit" title="Edit">${icon("edit", 18)}</button>` : ""
-      ].join("");
+      const noteBtn = o.row
+        ? `<button class="note-add" data-act="note" data-row="${o.row}" aria-label="Add note for ${esc(o.name)}">${icon("note", 14)}<span>Note</span></button>`
+        : "";
+      const tools = o.row && o.canEdit
+        ? `<button class="ibtn" data-act="edit" data-row="${o.row}" aria-label="Edit ${esc(o.name)}" title="Edit">${icon("edit", 18)}</button>`
+        : "";
       return `
         <div class="lrow ${o.today ? "today" : ""}">
           <div class="c-name"><b>${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>
@@ -872,7 +919,10 @@
             ${o.payment ? `<span class="pill ${o.paymentIsMoney ? "money" : "pay"}">${esc(o.payment)}</span>` : ""}
           </div>
           <div class="c-prod">${o.product ? `<span class="pill product">${esc(o.product)}</span>` : ""}${km ? `<small>${esc(km)}</small>` : ""}</div>
-          <div class="c-notes">${o.notes ? `<div class="notes" data-expand="1">${esc(o.notes)}</div>` : `<span class="dim">—</span>`}</div>
+          <div class="c-notes">
+            ${o.notes ? `<div class="notes" data-expand="1">${esc(o.notes)}</div>` : ""}
+            ${noteBtn}
+          </div>
           <div class="c-tools">${tools}</div>
         </div>`;
     }
@@ -885,10 +935,12 @@
       }
       setBusy(true);
       try {
-        const data = await apiGet({ action: "leads", limit: 1000, rollup: false });
+        const wantRollup = state.rollup;
+        const data = await apiGet({ action: "leads", rollup: wantRollup });
+        if (wantRollup !== state.rollup) return;
         state.leads = data.leads || [];
         state.leadsLoaded = true;
-        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+        if (wantRollup) store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
         if (state.tab === "pipeline") renderPipeline();
         if (state.tab === "today" && state.dash) renderDashboard();
       } catch (e) {
@@ -899,14 +951,6 @@
       } finally {
         setBusy(false);
       }
-    }
-    function sectionFor(l) {
-      if (SHEET_SECTION[l.section]) return SHEET_SECTION[l.section];
-      const s = String(l.status || "").trim().toLowerCase();
-      if (l.installDate || s === "sold" || s === "installed" || s === "awaiting rebate") return "Installs";
-      if (s === "appt" || s === "phone appt") return "Appointments";
-      if (l.taskDate) return "Tasks";
-      return "Working";
     }
     function visibleLeads() {
       const q = $("leadQ").value.trim().toLowerCase();
@@ -937,25 +981,30 @@
       if (!hasCfg() && !state.leads.length) { box.innerHTML = noConfigBanner(); return; }
       if (!state.leads.length) return;
       const rows = visibleLeads();
-      const buckets = {};
-      SECTION_ORDER.forEach(s => buckets[s] = []);
-      rows.forEach(l => (buckets[sectionFor(l)] || buckets.Working).push(l));
-      buckets.Appointments.sort((a, b) => (a.date || "").localeCompare(b.date || "") || ((a.timeFraction ?? 9) - (b.timeFraction ?? 9)));
-      buckets.Tasks.sort((a, b) => (b.taskDate || "").localeCompare(a.taskDate || ""));
+      // Keep the Jamie tab's own order: sections appear in the order their header rows do,
+      // and rows stay in the order sortJamie_ left them.
+      const groups = [];
+      const byKey = {};
+      rows.forEach(l => {
+        const key = l.section || "";
+        if (!byKey[key]) { byKey[key] = []; groups.push(key); }
+        byKey[key].push(l);
+      });
       const searching = $("leadQ").value.trim() !== "";
-      box.innerHTML = SECTION_ORDER.filter(s => buckets[s].length || !searching).map(sec => {
-        const list = buckets[sec];
-        const collapsed = state.collapsed.has(sec) && !searching;
+      box.innerHTML = groups.map(key => {
+        const list = byKey[key];
+        const label = SECTION_LABEL[key] || (key.charAt(0) + key.slice(1).toLowerCase());
+        const collapsed = state.collapsed.has(label) && !searching;
         return `
-          <div class="section ${collapsed ? "collapsed" : ""}" data-section="${esc(sec)}">
-            <button class="section-head" data-collapse="${esc(sec)}">
-              <h2>${esc(sec)}</h2><span class="count">${list.length}</span><span class="caret">${icon("down", 18)}</span>
+          <div class="section ${collapsed ? "collapsed" : ""}" data-section="${esc(label)}">
+            <button class="section-head" data-collapse="${esc(label)}">
+              <h2>${esc(label)}</h2><span class="count">${list.length}</span><span class="caret">${icon("down", 18)}</span>
             </button>
             <div class="sec-body">
-              ${list.length ? `<div class="ltable">${tableHead()}${list.map(l => oppRow(leadToOpp(l))).join("")}</div>` : `<div class="empty">Nothing in ${esc(sec)}</div>`}
+              <div class="ltable">${tableHead()}${list.map(l => oppRow(leadToOpp(l))).join("")}</div>
             </div>
           </div>`;
-      }).join("") || `<div class="empty">No matches.</div>`;
+      }).join("") || `<div class="empty">${searching ? "No matches." : "No rows to show."}</div>`;
       updateSub();
     }
 
@@ -1204,6 +1253,7 @@
         state.rollup = !state.rollup;
         $("rollupBtn").classList.toggle("on", state.rollup);
         renderPipeline();
+        loadLeads();
       });
 
       // Delegated clicks for dynamic content
