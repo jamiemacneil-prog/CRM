@@ -838,6 +838,10 @@
       .ltable .lrow .c-ext .xval, .ltable .lrow .c-ext .dim { text-align: center; width: 100%; }
       .ltable .lrow .c-tags .pick, .ltable .lrow .c-tags .pill { justify-content: center; text-align: center; }
     }
+  
+    /* From / To box: sheet's light orange */
+    header .date-range, html.theme-jamie header .date-range, html.light header .date-range { background: #fce5cd !important; border-color: #e6b98a !important; color: #000; }
+    header .date-range label, header .date-range .dash, header .date-range .sd-text { color: #000 !important; }
   </style>
 </head>
 <body>
@@ -3300,7 +3304,7 @@ var qrcode = function() {
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v39 · Dec 2";
+    const APP_VERSION = "v40 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
