@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>LGHC CRM</title>
+
+  <!-- iPad / iOS Standalone Web App Setup -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="LGHC CRM" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#1c4587" />
+
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --line: #e5e7eb;
+      --brand: #1c4587;
+      --brand-2: #1a73e8;
+      --ok: #0f766e;
+      --warn: #b45309;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      padding-bottom: 84px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--brand);
+      color: #fff;
+      padding: calc(10px + env(safe-area-inset-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    header h1 { margin: 0; font-size: 17px; font-weight: 700; }
+    .pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.16);
+      border: 0;
+      color: #fff;
+      cursor: pointer;
+    }
+    main { max-width: 960px; margin: 0 auto; padding: 14px; }
+    .view { display: none; }
+    .view.active { display: block; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 8px;
+      font-size: 15px;
+      background: #fff;
+      color: var(--ink);
+    }
+    .toolbar input, .toolbar select { width: auto; flex: 1 1 160px; }
+    button.btn {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-weight: 600;
+      font-size: 14px;
+      cursor: pointer;
+      background: var(--brand-2);
+      color: #fff;
+    }
+    button.btn.secondary {
+      background: #fff;
+      color: var(--ink);
+      border-color: #d1d5db;
+    }
+    button.btn:disabled { opacity: .55; cursor: not-allowed; }
+    .section-card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .item {
+      border-top: 1px solid var(--line);
+      padding: 10px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .item:first-of-type { border-top: 0; padding-top: 0; }
+    .item-top { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+    .meta { font-size: 13px; color: var(--muted); white-space: pre-line; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .actions a, .actions button {
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 6px;
+      text-decoration: none;
+      border: 1px solid #d1d5db;
+      background: #f9fafb;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .row2 { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    .status-banner {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: calc(68px + env(safe-area-inset-bottom));
+      max-width: 920px;
+      margin: 0 auto;
+      background: #111827;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      display: none;
+      z-index: 30;
+    }
+    nav.bottom {
+      position: fixed;
+      left: 0; right: 0; bottom: 0;
+      background: #fff;
+      border-top: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding-bottom: env(safe-area-inset-bottom);
+      z-index: 25;
+    }
+    nav.bottom button {
+      background: none;
+      border: 0;
+      padding: 10px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    nav.bottom button.active { color: var(--brand); background: #eff6ff; }
+    dialog {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px;
+      width: min(92vw, 480px);
+      box-shadow: 0 20px 50px rgba(0,0,0,.22);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LGHC CRM</h1>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="pill" onclick="refreshCurrentView()">Refresh</button>
+      <button class="pill" onclick="switchTab('settings')">Key</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- TODAY VIEW -->
+    <section id="view-today" class="view active">
+      <div class="toolbar">
+        <input type="date" id="dash-date" onchange="loadDashboard()" />
+        <button class="btn secondary" onclick="runAction('sync', {}, 'Running Master Sync...')">Master Sync</button>
+        <button class="btn secondary" onclick="runAction('mileage', {}, 'Calculating missing KMs...')">Calc KMs</button>
+      </div>
+      <div id="dashboard-container"></div>
+    </section>
+
+    <!-- LEADS VIEW -->
+    <section id="view-leads" class="view">
+      <div class="toolbar">
+        <input type="search" id="lead-q" placeholder="Search name, phone, address, product..." oninput="debouncedLeads()" />
+        <select id="lead-status" onchange="loadLeads()">
+          <option value="all">All Statuses</option>
+          <option value="Appt">Appt</option>
+          <option value="Lead">Lead</option>
+          <option value="Sold">Sold</option>
+          <option value="Dead">Dead</option>
+          <option value="Return">Return</option>
+          <option value="Canceled Order">Canceled Order</option>
+        </select>
+      </div>
+      <div id="leads-container" class="section-card">Loading leads...</div>
+    </section>
+
+    <!-- ADD LEAD VIEW -->
+    <section id="view-add" class="view">
+      <div class="section-card">
+        <div class="section-title">Quick Lead Entry</div>
+        <form id="lead-form" onsubmit="submitNewLead(event)">
+          <div class="field">
+            <label>Customer Name *</label>
+            <input type="text" id="f-name" required placeholder="Full Name" />
+          </div>
+          <div class="row2">
+            <div class="field"><label>Date</label><input type="date" id="f-date" /></div>
+            <div class="field"><label>Time</label><input type="time" id="f-time" /></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>Phone</label><input type="tel" id="f-phone" placeholder="519-555-1234" /></div>
+            <div class="field"><label>Email</label><input type="email" id="f-email" placeholder="name@example.com" /></div>
+          </div>
+          <div class="field">
+            <label>Address</label>
+            <input type="text" id="f-addr" placeholder="Street, Brantford, ON" />
+          </div>
+          <div class="row2">
+            <div class="field">
+              <label>Funnel</label>
+              <select id="f-funnel">
+                <option selected>Appt</option>
+                <option>Lead</option>
+                <option>Sold</option>
+                <option>Dead</option>
+                <option>Return</option>
+                <option>Canceled Order</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Product</label>
+              <select id="f-prod">
+                <option>WS</option><option>System</option><option>Furnace</option>
+                <option>Boiler</option><option>A/C</option><option>Heat Pump</option>
+                <option>Ductless</option><option>Humidifier</option><option>Filter</option>
+                <option>Generator</option><option>WH</option><option>RO</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>Notes</label>
+            <textarea id="f-notes" rows="3"></textarea>
+          </div>
+          <div class="actions">
+            <button type="submit" class="btn" id="btn-save-lead">Save Lead</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- SETTINGS VIEW -->
+    <section id="view-settings" class="view">
+      <div class="section-card">
+        <div class="section-title">GAS API Connection (Stored Locally)</div>
+        <div class="field">
+          <label>Web App /exec URL</label>
+          <input type="url" id="cfg-url" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="field">
+          <label>CRM_API_KEY</label>
+          <input type="password" id="cfg-key" placeholder="Paste your Script Property CRM_API_KEY" />
+        </div>
+        <div class="actions">
+          <button class="btn" onclick="saveConfig()">Save Connection</button>
+          <button class="btn secondary" onclick="testPing()">Test Ping</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="status-banner"></div>
+
+  <nav class="bottom">
+    <button id="nav-today" class="active" onclick="switchTab('today')">Today</button>
+    <button id="nav-leads" onclick="switchTab('leads')">Leads</button>
+    <button id="nav-add" onclick="switchTab('add')">+ Lead</button>
+    <button id="nav-settings" onclick="switchTab('settings')">Settings</button>
+  </nav>
+
+  <!-- NOTE / SMS / EDIT DIALOG -->
+  <dialog id="action-dialog">
+    <form method="dialog" id="dialog-form">
+      <h3 id="dlg-title" style="margin:0 0 10px;">Action</h3>
+      <div id="dlg-body"></div>
+      <div class="actions" style="margin-top:14px;justify-content:flex-end;">
+        <button type="button" class="btn secondary" onclick="closeDialog()">Cancel</button>
+        <button type="submit" class="btn" id="dlg-submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script>
+    const STORAGE_URL = "lghc_crm_api_url";
+    const STORAGE_KEY = "lghc_crm_api_key";
+    let currentTab = "today";
+    let leadsCache = [];
+    let leadTimer = null;
+
+    const $ = id => document.getElementById(id);
+    const pad = n => String(n).padStart(2, "0");
+    const todayStr = () => {
+      const d = new Date();
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    };
+
+    function showToast(msg, ms = 3500) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = "none"; }, ms);
+    }
+
+    function getCfg() {
+      return {
+        url: (localStorage.getItem(STORAGE_URL) || "").trim(),
+        key: (localStorage.getItem(STORAGE_KEY) || "").trim()
+      };
+    }
+
+    function saveConfig() {
+      localStorage.setItem(STORAGE_URL, $("cfg-url").value.trim());
+      localStorage.setItem(STORAGE_KEY, $("cfg-key").value.trim());
+      showToast("Saved connection settings locally.");
+      loadDashboard();
+    }
+
+    async function apiGet(params = {}) {
+      const { url, key } = getCfg();
+      if (!url || !key) {
+        switchTab("settings");
+        throw new Error("Set Web App URL and CRM_API_KEY first.");
+      }
+      const u = new URL(url);
+      u.searchParams.set("apiKey", key);
+      Object.entries(params).forEach(([k, v]) => {
+        if (v !== undefined && v !== null) u.searchParams.set(k, String(v));
+      });
+      const res = await fetch(u.toString(), { method: "GET" });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "API error");
+      return data;
+    }
+
+    async function apiPost(payload = {}) {
+      const { url, key } = getCfg();
+      if (!url || !key) {
+        switchTab("settings");
+        throw new Error("Set Web App URL and CRM_API_KEY first.");
+      }
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ apiKey: key, ...payload })
+      });
+      const data = await res.json();
+      if (!data.ok) throw new Error(data.error || "API error");
+      return data;
+    }
+
+    async function testPing() {
+      try {
+        const d = await apiGet({ action: "ping" });
+        showToast("Connected: " + d.service);
+      } catch (e) {
+        showToast("Ping failed: " + e.message, 5000);
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ["today", "leads", "add", "settings"].forEach(t => {
+        $("view-" + t).classList.toggle("active", t === tab);
+        $("nav-" + t).classList.toggle("active", t === tab);
+      });
+      if (tab === "today") loadDashboard();
+      if (tab === "leads") loadLeads();
+    }
+
+    function refreshCurrentView() {
+      if (currentTab === "today") loadDashboard();
+      else if (currentTab === "leads") loadLeads();
+      else testPing();
+    }
+
+    function fmtTimeFrac(frac) {
+      if (typeof frac !== "number" || isNaN(frac)) return "";
+      const mins = Math.round(frac * 1440) % 1440;
+      const h24 = Math.floor(mins / 60);
+      const m = mins % 60;
+      const ap = h24 >= 12 ? "PM" : "AM";
+      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+      return `${h12}:${pad(m)} ${ap}`;
+    }
+
+    function mapsHref(addr) {
+      const clean = String(addr || "").replace(/\s+/g, " ").trim();
+      return clean ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(clean)}` : "";
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+
+    async function loadDashboard() {
+      const dateVal = $("dash-date").value || todayStr();
+      $("dash-date").value = dateVal;
+      $("dashboard-container").innerHTML = `<div class="section-card">Loading ${esc(dateVal)}...</div>`;
+      try {
+        const data = await apiGet({ action: "dashboard", date: dateVal });
+        renderDashboard(data.sections || []);
+      } catch (e) {
+        $("dashboard-container").innerHTML = `<div class="section-card">${esc(e.message)}</div>`;
+      }
+    }
+
+    function renderDashboard(sections) {
+      const box = $("dashboard-container");
+      if (!sections.length) {
+        box.innerHTML = `<div class="section-card">No dashboard sections returned.</div>`;
+        return;
+      }
+      box.innerHTML = sections.map(sec => {
+        const isOOT = sec.title === "Out of Term";
+        const rows = sec.rows || [];
+        const bodyHtml = !rows.length
+          ? `<div class="meta">${esc(sec.errorMsg || "None")}</div>`
+          : rows.map(r => {
+              const name = r[0] || "";
+              const timeStr = !isOOT ? fmtTimeFrac(r[2]) : "";
+              const ageOrProd = isOOT ? `Elapsed: ${r[2] || ""} | Product: ${r[6] || ""}` : `Product: ${r[6] || ""}`;
+              const phone = r[3] || "";
+              const addr = r[5] || "";
+              const notes = r[7] || "";
+              const extra = isOOT ? `Rent: ${r[8] || ""}` : "";
+              return `
+                <div class="item">
+                  <div class="item-top">
+                    <span>${esc(name)}</span>
+                    <span>${esc(timeStr)}</span>
+                  </div>
+                  <div class="meta">${esc([ageOrProd, extra, addr].filter(Boolean).join(" • "))}</div>
+                  ${notes ? `<div class="meta">${esc(notes)}</div>` : ""}
+                  <div class="actions">
+                    ${phone ? `<a href="tel:${esc(phone)}">Call ${esc(phone)}</a>` : ""}
+                    ${addr ? `<a target="_blank" rel="noopener" href="${esc(mapsHref(addr))}">Maps</a>` : ""}
+                  </div>
+                </div>`;
+            }).join("");
+        return `
+          <div class="section-card">
+            <div class="section-title"><span>${esc(sec.title)}</span><span>${rows.length}</span></div>
+            ${bodyHtml}
+          </div>`;
+      }).join("");
+    }
+
+    function debouncedLeads() {
+      clearTimeout(leadTimer);
+      leadTimer = setTimeout(loadLeads, 250);
+    }
+
+    async function loadLeads() {
+      $("leads-container").textContent = "Loading leads...";
+      try {
+        const data = await apiGet({
+          action: "leads",
+          q: $("lead-q").value.trim(),
+          status: $("lead-status").value,
+          limit: 150
+        });
+        leadsCache = data.leads || [];
+        renderLeads();
+      } catch (e) {
+        $("leads-container").textContent = e.message;
+      }
+    }
+
+    function renderLeads() {
+      const box = $("leads-container");
+      if (!leadsCache.length) {
+        box.textContent = "No matching leads found.";
+        return;
+      }
+      box.innerHTML = leadsCache.map(l => {
+        const tStr = fmtTimeFrac(l.timeFraction);
+        return `
+          <div class="item">
+            <div class="item-top">
+              <span>${esc(l.name)} <span class="meta">(${esc(l.status || "No Status")})</span></span>
+              <span>${esc([l.date, tStr].filter(Boolean).join(" "))}</span>
+            </div>
+            <div class="meta">${esc([l.product, l.phone, l.addr].filter(Boolean).join(" • "))}</div>
+            ${l.notes ? `<div class="meta">${esc(l.notes)}</div>` : ""}
+            <div class="actions">
+              <button onclick="openEditLead(${l.row})">Edit</button>
+              <button onclick="openNoteDialog(${l.row}, '${esc(l.name)}')">+ Note</button>
+              ${l.phone ? `<button onclick="openSmsDialog(${l.row}, '${esc(l.name)}', '${esc(l.phone)}')">SMS</button>` : ""}
+              ${l.phone ? `<a href="tel:${esc(l.phone)}">Call</a>` : ""}
+              ${l.addr ? `<a target="_blank" rel="noopener" href="${esc(mapsHref(l.addr))}">Maps</a>` : ""}
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    function openNoteDialog(row, name) {
+      $("dlg-title").textContent = `Note for ${name}`;
+      $("dlg-body").innerHTML = `
+        <div class="field">
+          <label>New Note (prepended with date)</label>
+          <textarea id="dlg-note" rows="4" required placeholder="Enter note..."></textarea>
+        </div>`;
+      $("dlg-submit").textContent = "Save Note";
+      $("dialog-form").onsubmit = async ev => {
+        ev.preventDefault();
+        const note = $("dlg-note").value.trim();
+        if (!note) return;
+        closeDialog();
+        showToast("Saving note...");
+        try {
+          await apiPost({ action: "addNote", row, note });
+          showToast("Note saved.");
+          loadLeads();
+        } catch (e) {
+          showToast("Note error: " + e.message, 5000);
+        }
+      };
+      $("action-dialog").showModal();
+    }
+
+    function openSmsDialog(row, name, phone) {
+      $("dlg-title").textContent = `Text ${name} (${phone})`;
+      $("dlg-body").innerHTML = `
+        <div class="field">
+          <label>Message (sends via Pushbullet)</label>
+          <textarea id="dlg-sms" rows="3" required placeholder="Type text message..."></textarea>
+        </div>`;
+      $("dlg-submit").textContent = "Send SMS";
+      $("dialog-form").onsubmit = async ev => {
+        ev.preventDefault();
+        const message = $("dlg-sms").value.trim();
+        if (!message) return;
+        closeDialog();
+        showToast("Sending SMS...");
+        try {
+          await apiPost({ action: "sendSms", row, phone, message });
+          showToast("SMS sent and logged.");
+          loadLeads();
+        } catch (e) {
+          showToast("SMS error: " + e.message, 5000);
+        }
+      };
+      $("action-dialog").showModal();
+    }
+
+    function openEditLead(row) {
+      const lead = leadsCache.find(x => x.row === row);
+      if (!lead) return;
+      $("dlg-title").textContent = `Edit ${lead.name}`;
+      $("dlg-body").innerHTML = `
+        <div class="row2">
+          <div class="field">
+            <label>Status</label>
+            <input id="ed-status" value="${esc(lead.status)}" />
+          </div>
+          <div class="field">
+            <label>Product</label>
+            <input id="ed-product" value="${esc(lead.product)}" />
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Date</label>
+            <input type="date" id="ed-date" value="${esc(lead.date)}" />
+          </div>
+          <div class="field">
+            <label>Phone</label>
+            <input id="ed-phone" value="${esc(lead.phone)}" />
+          </div>
+        </div>
+        <div class="field">
+          <label>Address</label>
+          <input id="ed-addr" value="${esc(lead.addr)}" />
+        </div>`;
+      $("dlg-submit").textContent = "Update";
+      $("dialog-form").onsubmit = async ev => {
+        ev.preventDefault();
+        closeDialog();
+        showToast("Updating lead...");
+        try {
+          await apiPost({
+            action: "updateLead",
+            row,
+            patch: {
+              status: $("ed-status").value.trim(),
+              product: $("ed-product").value.trim(),
+              date: $("ed-date").value,
+              phone: $("ed-phone").value.trim(),
+              addr: $("ed-addr").value.trim()
+            }
+          });
+          showToast("Lead updated.");
+          loadLeads();
+        } catch (e) {
+          showToast("Update error: " + e.message, 5000);
+        }
+      };
+      $("action-dialog").showModal();
+    }
+
+    function closeDialog() {
+      $("action-dialog").close();
+    }
+
+    async function submitNewLead(ev) {
+      ev.preventDefault();
+      const name = $("f-name").value.trim();
+      if (!name) return;
+      $("btn-save-lead").disabled = true;
+      showToast("Saving lead...");
+      try {
+        await apiPost({
+          action: "createLead",
+          lead: {
+            name,
+            rawDate: $("f-date").value,
+            time: $("f-time").value,
+            phone: $("f-phone").value.trim(),
+            email: $("f-email").value.trim(),
+            addr: $("f-addr").value.trim(),
+            funnel: $("f-funnel").value,
+            prod: $("f-prod").value,
+            type: "Web",
+            notes: $("f-notes").value
+          }
+        });
+        $("f-name").value = "";
+        $("f-phone").value = "";
+        $("f-email").value = "";
+        $("f-addr").value = "";
+        $("f-notes").value = "";
+        showToast("Lead added.");
+        switchTab("today");
+      } catch (e) {
+        showToast("Save error: " + e.message, 5000);
+      } finally {
+        $("btn-save-lead").disabled = false;
+      }
+    }
+
+    async function runAction(action, extra, busyMsg) {
+      showToast(busyMsg, 6000);
+      try {
+        const res = await apiPost({ action, ...extra });
+        const msg = (res.result && res.result.msg) || `${action} complete.`;
+        showToast(msg, 4500);
+        loadDashboard();
+      } catch (e) {
+        showToast("Error: " + e.message, 5000);
+      }
+    }
+
+    // Init
+    $("cfg-url").value = getCfg().url;
+    $("cfg-key").value = getCfg().key;
+    $("dash-date").value = todayStr();
+    $("f-date").value = todayStr();
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    loadDashboard();
+  </script>
+</body>
+</html>
