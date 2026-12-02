@@ -287,6 +287,17 @@
       border: 1px solid #cbd5e1; background: #fff; color: #0f172a; color-scheme: light;
     }
     .cell-date:invalid, .cell-date[value=""] { color: #94a3b8; }
+    /* Sheet-style dates ("Mon" over "Nov, 23", like Jamie's ddd/mmm, dd format) drawn over the native picker */
+    .sd-field { position: relative; display: flex; align-items: center; min-width: 0; }
+    .sd-field > input { cursor: pointer; }
+    .sd-field > input, .sd-field > input::-webkit-datetime-edit { color: transparent !important; }
+    .sd-field > input::-webkit-calendar-picker-indicator { opacity: 0; }
+    .sd-text { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 11.5px; font-weight: 600; line-height: 1.15; color: inherit; pointer-events: none; text-align: center; white-space: nowrap; }
+    .sd-text.empty { color: #94a3b8; font-weight: 500; }
+    .sd-field:focus-within > input, .sd-field:focus-within > input::-webkit-datetime-edit { color: inherit !important; }
+    .sd-field:focus-within > .sd-text { visibility: hidden; }
+    .cell-date { height: 36px; text-align: center; }
     .c-method .pick, .c-funnel .pick { max-width: 100%; }
     .edit-sub { margin: 6px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
     .col-tag { font-size: 10.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; margin-left: 4px; }
@@ -415,20 +426,15 @@
     .date-range label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
     .date-range input { height: 34px; border: 0; background: transparent; font-size: 14px; color: var(--ink); color-scheme: dark; width: 132px; outline: none; }
     .date-range .dash { color: var(--muted); padding: 0 2px; }
-    /* Show the sheet's own C2:C3 text on top of the native picker (taps still reach the picker) */
-    .date-range .dr-field { position: relative; display: flex; align-items: center; min-width: 0; }
-    .date-range .dr-text { position: absolute; inset: 0 22px 0 0; display: flex; align-items: center; font-size: 14px; color: var(--ink); pointer-events: none; white-space: nowrap; overflow: hidden; }
-    .date-range .dr-field.shown input { color: transparent; cursor: pointer; }
-    .date-range .dr-field.shown input::-webkit-datetime-edit { color: transparent; }
-    /* While the field is focused (typing a date on a computer), show the real input instead */
-    .date-range .dr-field.shown:focus-within input, .date-range .dr-field.shown:focus-within input::-webkit-datetime-edit { color: var(--ink); }
-    .date-range .dr-field:focus-within .dr-text { visibility: hidden; }
-    @media (max-width: 760px) { .date-range .dr-field { flex: 1; } }
+    .date-range .sd-field { color: var(--ink); }
+    .date-range .sd-text { font-size: 12px; }
+    header .date-range input { width: 72px; }
+    @media (max-width: 760px) { .date-range .sd-field { flex: 1; } }
     .x-mini { width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; visibility: hidden; }
     .date-range.has .x-mini { visibility: visible; }
     header .date-range { display: none; height: 42px; flex: none; }
     body.on-pipeline header .date-range { display: flex; }
-    header .date-range input { width: 128px; }
+
     .head-row { flex-wrap: wrap; }
     .x-mini:active { background: var(--card-hi); }
     @media (max-width: 760px) {
@@ -598,9 +604,9 @@
         <span class="logo-mark" id="logoMark"></span>
       </button>
 <div class="date-range" id="dateRange" title="Same as Jamie!C2:C3 — shows rows with an appointment date between these dates">
-          <label for="dFrom">From</label><span class="dr-field"><input type="date" id="dFrom" /><span class="dr-text" id="dFromText"></span></span>
+          <label for="dFrom">From</label><span class="sd-field"><input type="date" id="dFrom" /><span class="sd-text" id="dFromText"></span></span>
           <span class="dash">–</span>
-          <label for="dTo">To</label><span class="dr-field"><input type="date" id="dTo" /><span class="dr-text" id="dToText"></span></span>
+          <label for="dTo">To</label><span class="sd-field"><input type="date" id="dTo" /><span class="sd-text" id="dToText"></span></span>
           <button class="x-mini" id="dClear" aria-label="Clear dates" title="Clear dates"></button>
         </div>
       <div class="head-title">
@@ -736,7 +742,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v11 · Dec 2";
+    const APP_VERSION = "v12 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -808,6 +814,25 @@
       set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
     };
 
+    // Jamie's date format "ddd\nmmm, dd" -> ["Mon", "Nov, 23"]
+    function sheetDayLines(iso) {
+      const d = parseYmd(iso);
+      if (!d) return null;
+      const wd = d.toLocaleDateString("en-CA", { weekday: "short" }).replace(/\.$/, "");
+      const mo = d.toLocaleDateString("en-CA", { month: "short" }).replace(/\.$/, "");
+      return [wd, `${mo}, ${String(d.getDate()).padStart(2, "0")}`];
+    }
+    // Fills a .sd-text overlay: the sheet's own display text if given, else the same format built here
+    function sheetDayHtml(iso, sheetText) {
+      const lines = sheetText ? String(sheetText).split(/\s*\n\s*/) : sheetDayLines(iso);
+      return lines ? lines.map(esc).join("<br>") : "—";
+    }
+    function paintSheetDay(input, sheetText) {
+      const t = input.parentNode && input.parentNode.querySelector(".sd-text");
+      if (!t) return;
+      t.innerHTML = sheetDayHtml(input.value, sheetText);
+      t.classList.toggle("empty", !input.value);
+    }
     function fmtDay(iso, withYear = false) {
       const d = parseYmd(iso);
       if (!d) return "";
@@ -1147,7 +1172,7 @@
       } else if (canEdit && c.kind === "text") {
         body = `<input type="text" class="cell-text" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(v)}" placeholder="—" list="dl-${esc(c.col)}" autocomplete="off" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
       } else if (c.kind === "date" && canEdit) {
-        body = `<input type="date" class="cell-date" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(v)}" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
+        body = `<span class="sd-field"><input type="date" class="cell-date" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(v)}" aria-label="${esc(c.header)} for ${esc(o.name)}" /><span class="sd-text${v ? "" : " empty"}">${sheetDayHtml(v)}</span></span>`;
       } else {
         const t = fmtExtra(c, v);
         body = t ? `<span class="xval${c.kind === "text" ? " clamp" : ""}" title="${esc(t)}">${esc(t)}</span>` : `<span class="dim">—</span>`;
@@ -1627,20 +1652,15 @@
       $("dFrom").value = state.from;
       $("dTo").value = state.to;
       // Text shown = the sheet's display text for C2/C3; until the sheet answers, a local stand-in
-      const show = (id, iso, text) => {
-        const t = iso ? (text || fmtDay(iso, true)) : "";
-        $(id + "Text").textContent = t;
-        $(id).parentNode.classList.toggle("shown", Boolean(t));
-      };
-      show("dFrom", state.from, state.fromText);
-      show("dTo", state.to, state.toText);
+      paintSheetDay($("dFrom"), state.from ? state.fromText : "");
+      paintSheetDay($("dTo"), state.to ? state.toText : "");
       $("dateRange").classList.toggle("on", Boolean(state.from && state.to));
       $("dateRange").classList.toggle("has", Boolean(state.from || state.to));
       store.set(STORE_RANGE, JSON.stringify({ from: state.from, to: state.to, fromText: state.fromText, toText: state.toText }));
     }
     // Takes { from, to, fromText, toText } from the server (Jamie!C2:C3)
     function applySheetRange(r) {
-      const txt = v => String(v || "").replace(/\s*\n\s*/g, " ").trim();
+      const txt = v => String(v || "").trim();   // keep the sheet's line break
       if (r.from !== state.from || r.to !== state.to) {
         state.fromText = txt(r.fromText);
         state.toText = txt(r.toText);
@@ -1759,10 +1779,14 @@
       $("sheetX").addEventListener("click", closeSheet);
 
       // From / To dates
-      // Clicking a From/To field opens the calendar straight away (desktop browsers)
-      ["dFrom", "dTo"].forEach(id => $(id).addEventListener("click", e => {
-        if (typeof e.target.showPicker === "function") { try { e.target.showPicker(); } catch (_) {} }
-      }));
+      // Sheet-style date boxes: a click opens the calendar straight away (desktop browsers)
+      document.addEventListener("click", e => {
+        const inp = e.target.closest && e.target.closest(".sd-field > input[type=date]");
+        if (inp && typeof inp.showPicker === "function") { try { inp.showPicker(); } catch (_) {} }
+      });
+      document.addEventListener("change", e => {
+        if (e.target.matches && e.target.matches(".sd-field > input.cell-date")) paintSheetDay(e.target);
+      });
       $("dFrom").addEventListener("change", e => setRange(e.target.value, state.to));
       $("dTo").addEventListener("change", e => setRange(state.from, e.target.value));
       $("dClear").addEventListener("click", () => setRange("", ""));
