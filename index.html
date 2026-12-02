@@ -730,6 +730,31 @@
     html.theme-jamie .lrow .c-type .pick { background: transparent !important; border: 0 !important; color: inherit !important; width: 100%; justify-content: center; }
     html.theme-jamie .lrow .c-type .pick select { text-align: center; text-align-last: center; width: 100%; padding: 0 12px 0 2px; }
     html.theme-jamie .lrow .c-type select option { color: #000; background: #fff; }
+  
+    /* ---------- 50px ROWS (click a row to expand it) ---------- */
+    @media (min-width: 701px) {
+      .ltable .lrow { cursor: pointer; }
+      .ltable .lrow:not(.open) { height: 50px; min-height: 50px; padding-top: 0; padding-bottom: 0; overflow: hidden; }
+      .ltable .lrow:not(.open) > div, .ltable .lrow:not(.open) > .c-tags > div, .ltable .lrow:not(.open) > .c-ext > div { max-height: 50px; overflow: hidden; }
+      .ltable .lrow.open { box-shadow: inset 0 0 0 2px var(--accent); }
+      .lrow:not(.open) .c-name b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .lrow:not(.open) .c-when b { font-size: 11.5px; line-height: 1.1; }
+      .lrow:not(.open) .c-when span { font-size: 10.5px; line-height: 1.1; }
+      .lrow:not(.open) .c-addr a { font-size: 12px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .lrow:not(.open) .c-addr a svg { display: none; }
+      .lrow:not(.open) .ibtn { width: 32px; height: 32px; border-radius: 8px; }
+      .lrow:not(.open) .ibtn svg { width: 15px; height: 15px; }
+      .lrow:not(.open) .c-notes { flex-direction: row; align-items: center; gap: 8px; }
+      .lrow:not(.open) .c-notes .notes { flex: 1; min-width: 0; -webkit-line-clamp: 2; font-size: 12px; line-height: 1.25; }
+      .lrow:not(.open) .note-add { flex: none; height: 26px; padding: 0 8px; order: -1; }
+      .lrow:not(.open) .c-notes .notes { align-self: center; }
+      .lrow:not(.open) .cell-date, .lrow:not(.open) .cell-text, .lrow:not(.open) .pick { max-height: 34px; }
+      html.theme-jamie .ltable .lrow:not(.open) > div:not(.c-tags):not(.c-ext),
+      html.theme-jamie .ltable .lrow:not(.open) > .c-tags > div,
+      html.theme-jamie .ltable .lrow:not(.open) > .c-ext > div { padding-top: 2px; padding-bottom: 2px; }
+      html.theme-jamie .ltable .lrow.open { box-shadow: inset 0 0 0 2px #1c4587; }
+      html.theme-jamie .ltable .lrow:not(.open) > div.c-notes:not(.c-tags):not(.c-ext) { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -890,7 +915,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v24 · Dec 2";
+    const APP_VERSION = "v25 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1438,7 +1463,7 @@
           </div>
           <div class="c-ext c-ext1">${extrasBefore().map(c => extraCell(o, c)).join("")}</div>
           <div class="c-notes">
-            ${o.notes ? `<div class="notes" data-expand="1">${esc(o.notes)}</div>` : ""}
+            ${o.notes ? `<div class="notes" title="Click the row to see all notes">${esc(o.notes)}</div>` : ""}
             ${noteBtn}
           </div>
           <div class="c-ext c-ext2">${extrasAfter().map(c => extraCell(o, c)).join("")}</div>
@@ -2412,6 +2437,16 @@
         $("rollupBtn").classList.toggle("on", state.rollup);
         renderPipeline();
         loadLeads();
+      });
+
+      // Rows are 50px; clicking an empty part of a row expands / collapses it
+      document.addEventListener("click", e => {
+        const row = e.target.closest && e.target.closest(".ltable .lrow");
+        if (!row) return;
+        if (e.target.closest("a, button, select, input, textarea, label, .pick, .sd-field, [data-act]")) return;
+        if (window.getSelection && String(window.getSelection())) return;   // selecting text, not clicking
+        row.classList.toggle("open");
+        row.querySelectorAll(".notes").forEach(n => n.classList.toggle("open", row.classList.contains("open")));
       });
 
       // Delegated clicks for dynamic content
