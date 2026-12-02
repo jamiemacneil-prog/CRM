@@ -250,14 +250,51 @@
     }
     .lhead, .lrow {
       display: grid;
-      grid-template-columns: minmax(120px, 0.9fr) 82px minmax(130px, 1fr) 106px 128px 96px 88px minmax(236px, 3fr) 48px;
+      grid-template-columns: var(--cols);
+      min-width: var(--minw);
       align-items: center; column-gap: 10px; padding: 0 12px;
     }
+    .c-tags, .c-ext { display: contents; }
+    .kv-label { display: none; }
+    /* Frozen name column while scrolling sideways */
+    .lrow > .c-name, .lhead > div:first-child {
+      position: sticky; left: 0; z-index: 2; background: inherit;
+      margin-left: -12px; padding-left: 12px; align-self: stretch;
+      display: flex; flex-direction: column; justify-content: center;
+      box-shadow: 6px 0 8px -8px rgba(15, 23, 42, 0.35);
+    }
+    .lrow.today::before { z-index: 3; }
+    .c-x { display: flex; align-items: center; min-width: 0; }
+    .c-x.k-bool { justify-content: center; }
+    .c-x .xval { font-size: 13px; font-variant-numeric: tabular-nums; }
+    .c-x .xval.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .c-x .tick { font-weight: 800; color: #16a34a; }
+    .cell-text {
+      width: 100%; min-width: 0; height: 30px; padding: 0 8px; border-radius: 7px;
+      border: 1px solid #cbd5e1; background: #fff; color: #0f172a; font-size: 13px; font-weight: 600;
+      font-variant-numeric: tabular-nums; outline: none;
+    }
+    .cell-text:focus { border-color: #0284c7; box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15); }
+    .cell-text::placeholder { color: #94a3b8; font-weight: 500; }
+    .cell-text:disabled { opacity: 0.6; }
+    .money-in { position: relative; display: flex; align-items: center; width: 100%; }
+    .money-in > span { position: absolute; left: 8px; font-size: 13px; font-weight: 600; color: #64748b; pointer-events: none; }
+    .money-in .cell-text { padding-left: 18px; text-align: right; }
+    .cell-check { width: 22px; height: 22px; accent-color: #0284c7; cursor: pointer; margin: 0; }
+    .cell-date {
+      width: 100%; height: 30px; padding: 0 6px; border-radius: 7px; font-size: 12.5px; font-weight: 600;
+      border: 1px solid #cbd5e1; background: #fff; color: #0f172a; color-scheme: light;
+    }
+    .cell-date:invalid, .cell-date[value=""] { color: #94a3b8; }
+    .c-method .pick, .c-funnel .pick { max-width: 100%; }
+    .edit-sub { margin: 6px 0 10px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
+    .col-tag { font-size: 10.5px; font-weight: 700; color: var(--muted); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; margin-left: 4px; }
     .lhead {
       background: var(--bg-deep); border-bottom: 1px solid var(--line);
-      font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted);
-      height: 34px;
+      font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted);
+      min-height: 36px; padding-top: 6px; padding-bottom: 6px; line-height: 1.2;
     }
+    .lhead > div { overflow-wrap: anywhere; }
     .lhead .center { text-align: center; }
     .lrow { position: relative; min-height: 64px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
     .lrow:last-child { border-bottom: 0; }
@@ -416,20 +453,34 @@
     /* iPad portrait and smaller: each opportunity becomes a compact block */
     @media (max-width: 1040px) {
       .lhead { display: none; }
+      .ltable { overflow-x: visible; }
       .lrow {
         grid-template-columns: 1fr auto;
+        min-width: 0;
         grid-template-areas:
           "name when"
-          "funnel prod"
+          "tags tags"
           "addr phone"
+          "ext ext"
           "notes notes"
+          "ext2 ext2"
           "contact tools";
         row-gap: 9px; padding: 14px;
       }
+      .lrow > .c-name { position: static; margin-left: 0; padding-left: 0; box-shadow: none; background: transparent; }
       .c-name { grid-area: name; } .c-when { grid-area: when; text-align: right; }
       .c-addr { grid-area: addr; } .c-phone { grid-area: phone; text-align: right; }
-      .c-funnel { grid-area: funnel; flex-direction: row; flex-wrap: wrap; align-items: center; }
-      .c-prod { grid-area: prod; flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; }
+      .c-tags { grid-area: tags; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .c-tags > div { display: contents; }
+      .c-tags .dim { display: none; }
+      .c-ext1 { grid-area: ext; } .c-ext2 { grid-area: ext2; }
+      .c-ext { display: flex; flex-wrap: wrap; gap: 6px; }
+      .c-ext:empty { display: none; }
+      .c-x { gap: 6px; padding: 4px 8px; border-radius: 8px; background: rgba(148, 163, 184, 0.12); }
+      .c-x.is-empty:not(.k-bool) { display: none; }
+      .kv-label { display: inline; font-size: 11px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+      .c-x .cell-date { width: auto; }
+      .c-x .cell-text, .c-x .money-in { width: 120px; }
       .c-notes { grid-area: notes; }
       .c-contact { grid-area: contact; justify-content: flex-start; }
       .c-tools { grid-area: tools; }
@@ -675,6 +726,7 @@
       type: ["Web", "Inbound", "Outbound", "Carry Over", "Tech", "Self Gen", "To Do", "Call Out"]
     };
     const STORE_OPTIONS = "lghc_crm_options";
+    const STORE_COLUMNS = "lghc_crm_columns";
     const STORE_RANGE = "lghc_crm_date_range";
     const STORE_THEME = "crm_theme";
     const FIELD_LABEL = { status: "Funnel", payment: "$ Method", product: "Product", type: "Type" };
@@ -833,10 +885,12 @@
       dash: null,
       collapsed: new Set(JSON.parse(store.get(STORE_COLLAPSED, "[]") || "[]")),
       options: {},
+      columns: [],
       from: "",
       to: ""
     };
     try { state.options = JSON.parse(store.get(STORE_OPTIONS, "{}")) || {}; } catch (_) { state.options = {}; }
+    try { state.columns = JSON.parse(store.get(STORE_COLUMNS, "[]")) || []; } catch (_) { state.columns = []; }
     try { const r = JSON.parse(store.get(STORE_RANGE, "{}")) || {}; state.from = r.from || ""; state.to = r.to || ""; } catch (_) {}
     const opts = key => (state.options[key] && state.options[key].length ? state.options[key] : DEFAULT_OPTIONS[key]);
     try {
@@ -933,10 +987,10 @@
         const rows = sec.rows || [];
         const isOOT = /out of term/i.test(sec.title);
         const body = rows.length
-          ? `<div class="ltable">${tableHead(isOOT ? "Age" : "Time", isOOT ? "Rent" : "Funnel")}${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
+          ? `<div class="ltable" style="${tableStyle()}">${tableHead(isOOT ? "Age" : "Time", "Funnel", isOOT ? "Rent" : "$ Method")}${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
           : `<div class="empty">${esc(sec.errorMsg || "Nothing here")}</div>`;
         return `<div class="section"><div class="section-head"><h2>${esc(label(sec.title))}</h2><span class="count">${rows.length}</span></div>${body}</div>`;
-      }).join("");
+      }).join("") + datalistsHtml();
     }
     function dashToOpp(r, isOOT) {
       // Row shape from buildDashboardSections_: [name, date, time|age, phone, email, address, product, notes, rent, link]
@@ -959,6 +1013,7 @@
         product: String(r[6] || ""),
         km: "",
         notes: String(r[7] || ""),
+        extra: lead ? lead.extra : null,
         today: false,
         canEdit: Boolean(lead)
       };
@@ -986,54 +1041,153 @@
         product: l.product,
         km: l.km,
         notes: l.notes,
+        extra: l.extra || null,
         today: l.date === today || l.taskDate === today || l.installDate === today,
         canEdit: true
       };
     }
-    function tableHead(whenLabel = "Date", funnelLabel = "Funnel") {
+    /* ---------- column layout (sheet order: … Product, T:AA, Notes, AG, AP) ---------- */
+    const EXTRA_WIDTH = { bool: 64, date: 108, time: 84, select: 116, currency: 104, number: 84, text: 132 };
+    const colNum = letters => String(letters).split("").reduce((a, c) => a * 26 + (c.charCodeAt(0) - 64), 0);
+    const extrasBefore = () => state.columns.filter(c => colNum(c.col) < 28);   // T..AA (before Notes = AB)
+    const extrasAfter = () => state.columns.filter(c => colNum(c.col) > 28);    // AG, AP
+    function tableStyle() {
+      const widths = [170, 94, 170, 112, 132, 116, 108, 108]
+        .concat(extrasBefore().map(c => EXTRA_WIDTH[c.kind] || 110))
+        .concat([300])
+        .concat(extrasAfter().map(c => EXTRA_WIDTH[c.kind] || 110))
+        .concat([52]);
+      const cols = widths.map((w, i) => i === 8 + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
+      const minw = widths.reduce((a, b) => a + b, 0) + 10 * (widths.length - 1) + 24;
+      return `--cols:${cols};--minw:${minw}px`;
+    }
+    function tableHead(whenLabel = "Date", funnelLabel = "Funnel", methodLabel = "$ Method") {
+      const xh = c => `<div class="${c.kind === "bool" ? "center" : ""}" title="Column ${esc(c.col)}">${esc(c.header || c.col)}</div>`;
       return `<div class="lhead" aria-hidden="true">
         <div>Name</div><div>${esc(whenLabel)}</div><div>Address</div><div>Phone</div>
-        <div class="center">Contact</div><div>${esc(funnelLabel)}</div><div>Product</div><div>Notes</div><div class="center">Edit</div>
+        <div class="center">Contact</div><div>${esc(funnelLabel)}</div><div>${esc(methodLabel)}</div><div>Product</div>
+        ${extrasBefore().map(xh).join("")}
+        <div>Notes</div>
+        ${extrasAfter().map(xh).join("")}
+        <div class="center">Edit</div>
       </div>`;
     }
-    function cellSelect(o, field, value, cls) {
-      const v = String(value || "");
+    function cellSelect(o, field, value, cls, list, label) {
+      const v = String(value ?? "");
       if (!o.row || !o.canEdit) {
-        return v ? `<span class="pill ${cls}">${esc(v)}</span>` : "";
+        return v ? `<span class="pill ${cls}">${esc(v)}</span>` : `<span class="dim">—</span>`;
       }
-      const list = opts(field);
+      list = list || opts(field);
+      label = label || FIELD_LABEL[field] || field;
       const all = v && !list.some(x => x.toLowerCase() === v.toLowerCase()) ? [v, ...list] : list;
-      return `<span class="pick ${cls}"><select class="cell-select" data-field="${field}" data-row="${o.row}" aria-label="${esc(FIELD_LABEL[field])} for ${esc(o.name)}">
+      return `<span class="pick ${cls}"><select class="cell-select" data-field="${esc(field)}" data-row="${o.row}" aria-label="${esc(label)} for ${esc(o.name)}">
         <option value="">${field === "payment" ? "$ —" : "—"}</option>
         ${all.map(x => `<option${x.toLowerCase() === v.toLowerCase() ? " selected" : ""}>${esc(x)}</option>`).join("")}
       </select></span>`;
     }
-    async function onCellChange(sel) {
-      const row = Number(sel.dataset.row);
-      const field = sel.dataset.field;
-      const value = sel.value;
+    function fmtExtra(c, v) {
+      if (v === "" || v === null || v === undefined) return "";
+      if (c.kind === "date") return fmtDay(v);
+      if (c.kind === "time") return fmtTime(v);
+      if (c.kind === "currency") { const n = Number(v); return isNaN(n) ? String(v) : "$" + n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+      if (c.kind === "number") { const n = Number(v); return isNaN(n) ? String(v) : (Number.isInteger(n) ? String(n) : n.toFixed(c.col === "AG" ? 1 : 2)); }
+      return String(v);
+    }
+    function extraCell(o, c) {
+      const has = o.extra && Object.prototype.hasOwnProperty.call(o.extra, c.col);
+      const v = has ? o.extra[c.col] : "";
+      const canEdit = has && o.row && o.canEdit && c.editable;
+      const label = `<span class="kv-label">${esc(c.header || c.col)}</span>`;
+      let body;
+      if (c.kind === "bool") {
+        body = canEdit
+          ? `<input type="checkbox" class="cell-check" data-field="x:${esc(c.col)}" data-row="${o.row}" ${v === true ? "checked" : ""} aria-label="${esc(c.header)} for ${esc(o.name)}" />`
+          : (v === true ? `<span class="tick">✓</span>` : `<span class="dim">—</span>`);
+      } else if (c.kind === "select") {
+        body = has ? cellSelect(Object.assign({}, o, { canEdit }), "x:" + c.col, v, "product", c.options || [], c.header) : `<span class="dim">—</span>`;
+      } else if (canEdit && (c.kind === "currency" || c.kind === "number")) {
+        const raw = v === "" || v === null || v === undefined ? "" : (isNaN(Number(v)) ? String(v) : String(Number(v)));
+        const input = `<input type="text" inputmode="decimal" class="cell-text num" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(raw)}" placeholder="${c.kind === "currency" ? "0.00" : "—"}" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
+        body = c.kind === "currency" ? `<span class="money-in"><span>$</span>${input}</span>` : input;
+      } else if (canEdit && c.kind === "text") {
+        body = `<input type="text" class="cell-text" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(v)}" placeholder="—" list="dl-${esc(c.col)}" autocomplete="off" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
+      } else if (c.kind === "date" && canEdit) {
+        body = `<input type="date" class="cell-date" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(v)}" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
+      } else {
+        const t = fmtExtra(c, v);
+        body = t ? `<span class="xval${c.kind === "text" ? " clamp" : ""}" title="${esc(t)}">${esc(t)}</span>` : `<span class="dim">—</span>`;
+      }
+      return `<div class="c-x k-${c.kind}${has && (v === "" || v === false) ? " is-empty" : ""}">${label}${body}</div>`;
+    }
+    async function onCellChange(el) {
+      const row = Number(el.dataset.row);
+      const field = el.dataset.field;
+      const isExtra = field.startsWith("x:");
+      const col = isExtra ? field.slice(2) : "";
+      let value = el.type === "checkbox" ? el.checked : el.value;
       const lead = leadByRow(row);
-      const prev = lead ? String(lead[field] || "") : "";
-      sel.disabled = true;
+      const prev = lead ? (isExtra ? (lead.extra || {})[col] : lead[field]) : "";
+      const meta = isExtra ? state.columns.find(c => c.col === col) : null;
+      const label = isExtra ? (meta ? meta.header : col) : (FIELD_LABEL[field] || field);
+      if (meta && (meta.kind === "currency" || meta.kind === "number")) {
+        const cleaned = String(value).replace(/[$,\s]/g, "");
+        if (cleaned !== "" && isNaN(Number(cleaned))) {
+          toast(`${label}: please enter a number`, true, 4000);
+          el.value = prev ?? "";
+          return;
+        }
+        value = cleaned === "" ? "" : Number(cleaned);
+        el.value = value === "" ? "" : String(value);
+      }
+      if (isExtra && el.classList.contains("cell-text") && String(value) === String(prev ?? "")) return;
+      el.disabled = true;
       try {
-        await apiPost({ action: "updateLead", row, patch: { [field]: value } });
-        if (lead) lead[field] = value;
+        await apiPost({ action: "updateLead", row, patch: isExtra ? { extra: { [col]: value } } : { [field]: value } });
+        if (lead) {
+          if (isExtra) {
+            lead.extra = lead.extra || {};
+            lead.extra[col] = value;
+            if (col === "W") lead.installDate = value;
+            if (col === "X") lead.taskDate = value;
+            if (col === "T" && Object.prototype.hasOwnProperty.call(lead.extra, "U")) {
+              lead.extra.U = typeof value === "number" ? Math.round(value * 10) / 100 : "";
+            }
+          } else {
+            lead[field] = value;
+          }
+        }
         if (field === "status") {
-          sel.parentElement.className = "pick " + statusClass(value);
+          el.parentElement.className = "pick " + statusClass(value);
           renderChips();
         }
         store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
-        toast(`${FIELD_LABEL[field]} saved: ${value || "blank"}`);
+        let shown = value === true ? "✓" : value === false ? "cleared" : (value === "" ? "blank" : value);
+        if (meta && meta.kind === "currency" && typeof value === "number") shown = fmtExtra(meta, value);
+        toast(`${label} saved: ${shown}`);
+        if (col === "T") {
+          if (state.tab === "pipeline") renderPipeline();
+          else if (state.tab === "today") renderDashboard();
+        }
       } catch (e) {
-        sel.value = prev;
+        if (el.type === "checkbox") el.checked = prev === true; else el.value = prev ?? "";
         toast(e.message === "NO_CONFIG" ? "Connect in Settings first" : "Not saved: " + e.message, true, 6000);
       } finally {
-        sel.disabled = false;
+        el.disabled = false;
       }
+    }
+    function datalistsHtml() {
+      return state.columns.filter(c => c.kind === "text" && c.editable).map(c => {
+        const seen = new Map();
+        state.leads.forEach(l => {
+          const v = String(((l.extra || {})[c.col]) ?? "").trim();
+          if (v && !seen.has(v.toLowerCase())) seen.set(v.toLowerCase(), v);
+        });
+        const list = [...seen.values()].sort((a, b) => a.localeCompare(b)).slice(0, 60);
+        return `<datalist id="dl-${esc(c.col)}">${list.map(v => `<option value="${esc(v)}"></option>`).join("")}</datalist>`;
+      }).join("");
     }
     function oppRow(o) {
       const ph = digits(o.phone);
-      const km = o.km !== "" && o.km !== null && o.km !== undefined && !isNaN(Number(o.km)) && Number(o.km) > 0 ? `${Number(o.km).toFixed(1)} km` : "";
       const callBtn = ph
         ? `<a class="ibtn call" href="tel:${esc(ph)}" aria-label="Call ${esc(o.name)}" title="Call">${icon("phone", 18)}</a>`
         : `<span class="ibtn off">${icon("phone", 18)}</span>`;
@@ -1049,6 +1203,9 @@
       const tools = o.row && o.canEdit
         ? `<button class="ibtn" data-act="edit" data-row="${o.row}" aria-label="Edit ${esc(o.name)}" title="Edit">${icon("edit", 18)}</button>`
         : "";
+      const method = o.paymentIsMoney
+        ? (o.payment ? `<span class="pill money">${esc(o.payment)}</span>` : `<span class="dim">—</span>`)
+        : cellSelect(o, "payment", o.payment, "pay");
       return `
         <div class="lrow ${o.today ? "today" : ""}">
           <div class="c-name"><b>${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>
@@ -1056,17 +1213,17 @@
           <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span>${esc(o.addr)}</span></a>` : `<span class="dim">—</span>`}</div>
           <div class="c-phone">${o.phone ? `<a href="tel:${esc(ph)}">${esc(o.phone)}</a>` : `<span class="dim">—</span>`}</div>
           <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
-          <div class="c-funnel">
-            ${cellSelect(o, "status", o.status, statusClass(o.status))}
-            ${o.paymentIsMoney
-              ? (o.payment ? `<span class="pill money">${esc(o.payment)}</span>` : "")
-              : cellSelect(o, "payment", o.payment, "pay")}
+          <div class="c-tags">
+            <div class="c-funnel">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "status", o.status, statusClass(o.status))}</div>
+            <div class="c-method">${method}</div>
+            <div class="c-prod">${cellSelect(o, "product", o.product, "product")}</div>
           </div>
-          <div class="c-prod">${cellSelect(o, "product", o.product, "product")}${km ? `<small>${esc(km)}</small>` : ""}</div>
+          <div class="c-ext c-ext1">${extrasBefore().map(c => extraCell(o, c)).join("")}</div>
           <div class="c-notes">
             ${o.notes ? `<div class="notes" data-expand="1">${esc(o.notes)}</div>` : ""}
             ${noteBtn}
           </div>
+          <div class="c-ext c-ext2">${extrasAfter().map(c => extraCell(o, c)).join("")}</div>
           <div class="c-tools">${tools}</div>
         </div>`;
     }
@@ -1085,6 +1242,7 @@
         state.leads = data.leads || [];
         state.leadsLoaded = true;
         if (data.options) { state.options = data.options; store.set(STORE_OPTIONS, JSON.stringify(data.options)); }
+        if (Array.isArray(data.columns)) { state.columns = data.columns; store.set(STORE_COLUMNS, JSON.stringify(data.columns)); }
         if (wantRollup) store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
         if (state.tab === "pipeline") renderPipeline();
         if (state.tab === "today" && state.dash) renderDashboard();
@@ -1143,7 +1301,7 @@
         byKey[key].push(l);
       });
       const searching = $("leadQ").value.trim() !== "";
-      box.innerHTML = groups.map(key => {
+      box.innerHTML = datalistsHtml() + groups.map(key => {
         const list = byKey[key];
         const label = SECTION_LABEL[key] || (key.charAt(0) + key.slice(1).toLowerCase());
         const collapsed = state.collapsed.has(label) && !searching;
@@ -1153,10 +1311,11 @@
               <h2>${esc(label)}</h2><span class="count">${list.length}</span><span class="caret">${icon("down", 18)}</span>
             </button>
             <div class="sec-body">
-              <div class="ltable">${tableHead()}${list.map(l => oppRow(leadToOpp(l))).join("")}</div>
+              <div class="ltable" style="${tableStyle()}">${tableHead()}${list.map(l => oppRow(leadToOpp(l))).join("")}</div>
             </div>
           </div>`;
       }).join("") || `<div class="empty">${searching ? "No matches." : "No rows to show."}</div>`;
+      if (state.scrollX) box.querySelectorAll(".ltable").forEach(t => { t.scrollLeft = state.scrollX; });
       updateSub();
     }
 
@@ -1222,6 +1381,41 @@
       const all = cur && !list.some(x => x.toLowerCase() === cur.toLowerCase()) ? [cur, ...list] : list;
       return all.map(x => `<option ${x.toLowerCase() === cur.toLowerCase() ? "selected" : ""}>${esc(x)}</option>`).join("");
     }
+    function editableExtras() {
+      return state.columns.filter(c => c.editable && c.kind !== "bool");
+    }
+    function editExtrasHtml(l) {
+      const list = editableExtras();
+      if (!list.length) return "";
+      const ex = l.extra || {};
+      const field = c => {
+        const id = "edX_" + c.col;
+        const v = ex[c.col] ?? "";
+        let input;
+        if (c.kind === "select") input = `<select id="${id}"><option value=""></option>${optionList(c.options || [], String(v))}</select>`;
+        else if (c.kind === "date") input = `<input type="date" id="${id}" value="${esc(v)}" />`;
+        else if (c.kind === "time") input = `<input type="time" id="${id}" value="${esc(fracToInput(v))}" />`;
+        else if (c.kind === "number" || c.kind === "currency") input = `<input type="text" inputmode="decimal" id="${id}" value="${esc(v)}" />`;
+        else input = `<input type="text" id="${id}" value="${esc(v)}" />`;
+        return `<div class="field"><label for="${id}">${esc(c.header || c.col)} <span class="col-tag">${esc(c.col)}</span></label>${input}</div>`;
+      };
+      const items = list.map(field);
+      let html = `<div class="edit-sub">More columns</div>`;
+      for (let i = 0; i < items.length; i += 2) html += `<div class="row2">${items[i]}${items[i + 1] || ""}</div>`;
+      return html;
+    }
+    function readExtrasPatch(l) {
+      const ex = l.extra || {};
+      const out = {};
+      editableExtras().forEach(c => {
+        const el = $("edX_" + c.col);
+        if (!el) return;
+        const now = el.value.trim();
+        const was = c.kind === "time" ? fracToInput(ex[c.col]) : String(ex[c.col] ?? "");
+        if (now !== was) out[c.col] = now;
+      });
+      return out;
+    }
     function openEdit(row) {
       const l = leadByRow(row);
       if (!l) return;
@@ -1245,7 +1439,8 @@
             <div class="field"><label for="edPhone">Phone</label><input type="tel" id="edPhone" value="${esc(l.phone)}" /></div>
             <div class="field"><label for="edEmail">Email</label><input type="email" id="edEmail" value="${esc(l.email)}" /></div>
           </div>
-          <div class="field"><label for="edAddr">Address</label><input id="edAddr" value="${esc(cleanAddr(l.addr))}" /></div>`,
+          <div class="field"><label for="edAddr">Address</label><input id="edAddr" value="${esc(cleanAddr(l.addr))}" /></div>
+          ${editExtrasHtml(l)}`,
         onSubmit: async () => {
           const next = {
             name: $("edName").value.trim(), status: $("edStatus").value, product: $("edProduct").value,
@@ -1260,11 +1455,18 @@
           };
           const patch = {};
           Object.keys(next).forEach(k => { if (String(next[k] || "") !== String(before[k] || "")) patch[k] = next[k]; });
+          const extraPatch = readExtrasPatch(l);
+          if (Object.keys(extraPatch).length) patch.extra = extraPatch;
           if (!Object.keys(patch).length) { toast("No changes"); return; }
           if ("name" in patch && !patch.name) { toast("Name can't be empty", true); return false; }
           toast("Saving…");
           await apiPost({ action: "updateLead", row: l.row, patch });
           Object.assign(l, next);
+          if (patch.extra) {
+            l.extra = Object.assign({}, l.extra || {}, patch.extra);
+            if ("W" in patch.extra) l.installDate = patch.extra.W;
+            if ("X" in patch.extra) l.taskDate = patch.extra.X;
+          }
           if ("time" in patch) {
             const m = /^(\d{1,2}):(\d{2})/.exec(next.time);
             l.timeFraction = m ? (Number(m[1]) + Number(m[2]) / 60) / 24 : null;
@@ -1487,10 +1689,26 @@
       document.querySelectorAll("#themeSeg [data-theme]").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.theme)));
       applyTheme(store.get(STORE_THEME, "dark"));
 
+      // Keep every section's table scrolled to the same column, like one sheet
+      let syncing = false;
+      document.addEventListener("scroll", e => {
+        const t = e.target;
+        if (syncing || !(t instanceof Element) || !t.classList.contains("ltable")) return;
+        syncing = true;
+        const view = t.closest(".view");
+        if (view) view.querySelectorAll(".ltable").forEach(o => { if (o !== t) o.scrollLeft = t.scrollLeft; });
+        state.scrollX = t.scrollLeft;
+        requestAnimationFrame(() => { syncing = false; });
+      }, true);
+
+      document.addEventListener("keydown", e => {
+        if (e.key === "Enter" && e.target.classList && e.target.classList.contains("cell-text")) { e.preventDefault(); e.target.blur(); }
+      });
+
       // Inline Funnel / $ Method / Product dropdowns
       document.addEventListener("change", e => {
-        const sel = e.target.closest && e.target.closest("select.cell-select");
-        if (sel) onCellChange(sel);
+        const el = e.target.closest && e.target.closest("select.cell-select, input.cell-check, input.cell-date, input.cell-text");
+        if (el) onCellChange(el);
       });
 
       $("leadForm").addEventListener("submit", submitLead);
