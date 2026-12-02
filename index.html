@@ -280,7 +280,8 @@
     .money-in { position: relative; display: flex; align-items: center; width: 100%; }
     .money-in > span { position: absolute; left: 8px; font-size: 13px; font-weight: 600; color: #64748b; pointer-events: none; }
     .money-in .cell-text { padding-left: 18px; text-align: right; }
-    .cell-check { width: 22px; height: 22px; accent-color: #0284c7; cursor: pointer; margin: 0; }
+    .lhead .hb { font-size: 9.5px; letter-spacing: 0; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+    .cell-check { width: 20px; height: 20px; accent-color: #0284c7; cursor: pointer; margin: 0; }
     .cell-date {
       width: 100%; height: 30px; padding: 0 6px; border-radius: 7px; font-size: 12.5px; font-weight: 600;
       border: 1px solid #cbd5e1; background: #fff; color: #0f172a; color-scheme: light;
@@ -372,10 +373,13 @@
     .ltable .s-lead { background: #ccfbf1; color: #0f766e; }
     .ltable .ibtn { background: #fff; border-color: #cbd5e1; color: #334155; }
     .ltable .ibtn:active { background: #e2e8f0; }
-    .ltable .ibtn.call { color: #16a34a; border-color: #86efac; }
-    .ltable .ibtn.text { color: #0284c7; border-color: #7dd3fc; }
-    .ltable .ibtn.mail { color: #7c3aed; border-color: #c4b5fd; }
-    .ltable .ibtn.off { opacity: 0.35; }
+    .ltable .ibtn.call { background: #16a34a; border-color: #16a34a; color: #fff; box-shadow: 0 1px 2px rgba(22, 163, 74, 0.35); }
+    .ltable .ibtn.text { background: #0284c7; border-color: #0284c7; color: #fff; box-shadow: 0 1px 2px rgba(2, 132, 199, 0.35); }
+    .ltable .ibtn.mail { background: #7c3aed; border-color: #7c3aed; color: #fff; box-shadow: 0 1px 2px rgba(124, 58, 237, 0.35); }
+    .ltable .ibtn.call:active { background: #15803d; }
+    .ltable .ibtn.text:active { background: #0369a1; }
+    .ltable .ibtn.mail:active { background: #6d28d9; }
+    .ltable .ibtn.off { background: #f1f5f9; border-color: #e2e8f0; color: #94a3b8; opacity: 1; box-shadow: none; }
     .ltable .note-add { background: #fffbeb; border: 1px solid #fcd34d; color: #92400e; }
     .ltable .note-add:active { background: #fef3c7; }
     .ltable .note-add svg { color: #d97706; }
@@ -450,8 +454,8 @@
     html.light .section-head h2 { color: #334155; }
     html.light .dim { color: #cbd5e1; }
 
-    /* iPad portrait and smaller: each opportunity becomes a compact block */
-    @media (max-width: 1040px) {
+    /* Phones only: each opportunity becomes a compact block (iPad and up keep the sheet columns) */
+    @media (max-width: 700px) {
       .lhead { display: none; }
       .ltable { overflow-x: visible; }
       .lrow {
@@ -460,7 +464,7 @@
         grid-template-areas:
           "name when"
           "tags tags"
-          "addr phone"
+          "addr addr"
           "ext ext"
           "notes notes"
           "ext2 ext2"
@@ -469,10 +473,15 @@
       }
       .lrow > .c-name { position: static; margin-left: 0; padding-left: 0; box-shadow: none; background: transparent; }
       .c-name { grid-area: name; } .c-when { grid-area: when; text-align: right; }
-      .c-addr { grid-area: addr; } .c-phone { grid-area: phone; text-align: right; }
-      .c-tags { grid-area: tags; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-      .c-tags > div { display: contents; }
-      .c-tags .dim { display: none; }
+      .c-addr { grid-area: addr; }
+      .c-tags { grid-area: tags; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .c-tags > div { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; }
+      .c-tags > div::before { font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+      .c-funnel::before { content: "Funnel"; }
+      .c-method::before { content: "$ Method"; }
+      .c-prod::before { content: "Product"; }
+      .c-tags .pick, .c-tags .pill { width: 100%; }
+      .c-tags .pick select { width: 100%; }
       .c-ext1 { grid-area: ext; } .c-ext2 { grid-area: ext2; }
       .c-ext { display: flex; flex-wrap: wrap; gap: 6px; }
       .c-ext:empty { display: none; }
@@ -713,6 +722,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
+    const APP_VERSION = "v8 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -890,7 +900,11 @@
       to: ""
     };
     try { state.options = JSON.parse(store.get(STORE_OPTIONS, "{}")) || {}; } catch (_) { state.options = {}; }
-    try { state.columns = JSON.parse(store.get(STORE_COLUMNS, "[]")) || []; } catch (_) { state.columns = []; }
+    const CHECKBOX_COLS = new Set(["Y", "Z", "AA"]);
+    function normalizeColumns(cols) {
+      return (cols || []).map(c => CHECKBOX_COLS.has(c.col) ? Object.assign({}, c, { kind: "bool", editable: true }) : c);
+    }
+    try { state.columns = normalizeColumns(JSON.parse(store.get(STORE_COLUMNS, "[]")) || []); } catch (_) { state.columns = []; }
     try { const r = JSON.parse(store.get(STORE_RANGE, "{}")) || {}; state.from = r.from || ""; state.to = r.to || ""; } catch (_) {}
     const opts = key => (state.options[key] && state.options[key].length ? state.options[key] : DEFAULT_OPTIONS[key]);
     try {
@@ -1047,24 +1061,26 @@
       };
     }
     /* ---------- column layout (sheet order: … Product, T:AA, Notes, AG, AP) ---------- */
-    const EXTRA_WIDTH = { bool: 64, date: 108, time: 84, select: 116, currency: 104, number: 84, text: 132 };
+    const EXTRA_WIDTH = { bool: 26, date: 108, time: 84, select: 116, currency: 104, number: 84, text: 132 };
     const colNum = letters => String(letters).split("").reduce((a, c) => a * 26 + (c.charCodeAt(0) - 64), 0);
     const extrasBefore = () => state.columns.filter(c => colNum(c.col) < 28);   // T..AA (before Notes = AB)
     const extrasAfter = () => state.columns.filter(c => colNum(c.col) > 28);    // AG, AP
     function tableStyle() {
-      const widths = [170, 94, 170, 112, 132, 116, 108, 108]
+      const widths = [170, 94, 190, 152, 116, 108, 108]
         .concat(extrasBefore().map(c => EXTRA_WIDTH[c.kind] || 110))
         .concat([300])
         .concat(extrasAfter().map(c => EXTRA_WIDTH[c.kind] || 110))
         .concat([52]);
-      const cols = widths.map((w, i) => i === 8 + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
+      const cols = widths.map((w, i) => i === 7 + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
       const minw = widths.reduce((a, b) => a + b, 0) + 10 * (widths.length - 1) + 24;
       return `--cols:${cols};--minw:${minw}px`;
     }
     function tableHead(whenLabel = "Date", funnelLabel = "Funnel", methodLabel = "$ Method") {
-      const xh = c => `<div class="${c.kind === "bool" ? "center" : ""}" title="Column ${esc(c.col)}">${esc(c.header || c.col)}</div>`;
+      const xh = c => c.kind === "bool"
+        ? `<div class="center hb" title="${esc(c.header || c.col)} (column ${esc(c.col)})">${esc(String(c.header || c.col).slice(0, 3))}</div>`
+        : `<div title="Column ${esc(c.col)}">${esc(c.header || c.col)}</div>`;
       return `<div class="lhead" aria-hidden="true">
-        <div>Name</div><div>${esc(whenLabel)}</div><div>Address</div><div>Phone</div>
+        <div>Name</div><div>${esc(whenLabel)}</div><div>Address</div>
         <div class="center">Contact</div><div>${esc(funnelLabel)}</div><div>${esc(methodLabel)}</div><div>Product</div>
         ${extrasBefore().map(xh).join("")}
         <div>Notes</div>
@@ -1100,9 +1116,10 @@
       const label = `<span class="kv-label">${esc(c.header || c.col)}</span>`;
       let body;
       if (c.kind === "bool") {
+        const on = v === true || String(v).toUpperCase() === "TRUE";
         body = canEdit
-          ? `<input type="checkbox" class="cell-check" data-field="x:${esc(c.col)}" data-row="${o.row}" ${v === true ? "checked" : ""} aria-label="${esc(c.header)} for ${esc(o.name)}" />`
-          : (v === true ? `<span class="tick">✓</span>` : `<span class="dim">—</span>`);
+          ? `<input type="checkbox" class="cell-check" data-field="x:${esc(c.col)}" data-row="${o.row}" ${on ? "checked" : ""} aria-label="${esc(c.header)} for ${esc(o.name)}" />`
+          : (on ? `<span class="tick">✓</span>` : `<span class="dim">—</span>`);
       } else if (c.kind === "select") {
         body = has ? cellSelect(Object.assign({}, o, { canEdit }), "x:" + c.col, v, "product", c.options || [], c.header) : `<span class="dim">—</span>`;
       } else if (canEdit && (c.kind === "currency" || c.kind === "number")) {
@@ -1117,7 +1134,7 @@
         const t = fmtExtra(c, v);
         body = t ? `<span class="xval${c.kind === "text" ? " clamp" : ""}" title="${esc(t)}">${esc(t)}</span>` : `<span class="dim">—</span>`;
       }
-      return `<div class="c-x k-${c.kind}${has && (v === "" || v === false) ? " is-empty" : ""}">${label}${body}</div>`;
+      return `<div class="c-x k-${c.kind}${has && (v === "" || v === false || String(v).toUpperCase() === "FALSE") ? " is-empty" : ""}">${label}${body}</div>`;
     }
     async function onCellChange(el) {
       const row = Number(el.dataset.row);
@@ -1189,10 +1206,10 @@
     function oppRow(o) {
       const ph = digits(o.phone);
       const callBtn = ph
-        ? `<a class="ibtn call" href="tel:${esc(ph)}" aria-label="Call ${esc(o.name)}" title="Call">${icon("phone", 18)}</a>`
+        ? `<a class="ibtn call" href="tel:${esc(ph)}" aria-label="Call ${esc(o.name)}" title="Call ${esc(o.phone)}">${icon("phone", 18)}</a>`
         : `<span class="ibtn off">${icon("phone", 18)}</span>`;
       const textBtn = ph
-        ? `<button class="ibtn text" data-act="sms" data-row="${o.row || 0}" data-name="${esc(o.name)}" data-phone="${esc(o.phone)}" aria-label="Text ${esc(o.name)}" title="Text">${icon("text", 18)}</button>`
+        ? `<button class="ibtn text" data-act="sms" data-row="${o.row || 0}" data-name="${esc(o.name)}" data-phone="${esc(o.phone)}" aria-label="Text ${esc(o.name)}" title="Text ${esc(o.phone)}">${icon("text", 18)}</button>`
         : `<span class="ibtn off">${icon("text", 18)}</span>`;
       const mailBtn = o.email
         ? `<a class="ibtn mail" href="mailto:${esc(o.email)}" aria-label="Email ${esc(o.name)}" title="Email ${esc(o.email)}">${icon("mail", 18)}</a>`
@@ -1211,7 +1228,6 @@
           <div class="c-name"><b>${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>
           <div class="c-when ${o.whenToday ? "is-today" : ""}"><b>${esc(o.whenTop)}</b>${o.whenSub ? `<span>${esc(o.whenSub)}</span>` : ""}</div>
           <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span>${esc(o.addr)}</span></a>` : `<span class="dim">—</span>`}</div>
-          <div class="c-phone">${o.phone ? `<a href="tel:${esc(ph)}">${esc(o.phone)}</a>` : `<span class="dim">—</span>`}</div>
           <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
           <div class="c-tags">
             <div class="c-funnel">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "status", o.status, statusClass(o.status))}</div>
@@ -1242,7 +1258,7 @@
         state.leads = data.leads || [];
         state.leadsLoaded = true;
         if (data.options) { state.options = data.options; store.set(STORE_OPTIONS, JSON.stringify(data.options)); }
-        if (Array.isArray(data.columns)) { state.columns = data.columns; store.set(STORE_COLUMNS, JSON.stringify(data.columns)); }
+        if (Array.isArray(data.columns)) { state.columns = normalizeColumns(data.columns); store.set(STORE_COLUMNS, JSON.stringify(state.columns)); }
         if (wantRollup) store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
         if (state.tab === "pipeline") renderPipeline();
         if (state.tab === "today" && state.dash) renderDashboard();
@@ -1547,7 +1563,7 @@
     /* ================= SETTINGS ================= */
     function updateFoot() {
       const c = cfg();
-      $("sideFoot").textContent = c.url && c.key ? "Connected to your Apps Script" : "Not connected — open Settings";
+      $("sideFoot").textContent = (c.url && c.key ? "Connected to your Apps Script" : "Not connected — open Settings") + " · " + APP_VERSION;
     }
     async function testPing() {
       const line = $("cfgStatus");
