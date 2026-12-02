@@ -38,6 +38,7 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; background: var(--bg); color: var(--ink); }
+    body { background-image: var(--bg-image, none); background-attachment: fixed; background-size: cover; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       font-size: 15px;
@@ -443,6 +444,13 @@
     }
 
     /* ---------- APPEARANCE PICKER ---------- */
+    .theme-label { margin: 18px 0 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
+    .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+    .theme-swatch { border: 2px solid var(--line); border-radius: 12px; padding: 0; overflow: hidden; cursor: pointer; background: none; text-align: left; font: inherit; }
+    .theme-swatch.active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .theme-swatch-preview { height: 60px; background-size: cover; padding: 9px; display: flex; flex-direction: column; gap: 5px; }
+    .theme-swatch-preview span { display: block; height: 10px; border-radius: 5px; }
+    .theme-swatch-name { padding: 7px 10px; font-size: 13.5px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
     .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; padding: 3px; background: var(--bg-deep); }
     .seg button { height: 40px; padding: 0 18px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
     .seg button.active { background: var(--accent-strong); color: #04121f; }
@@ -456,6 +464,8 @@
       --gold: #b45309;
     }
     html.light header.app-head { background: rgba(255, 255, 255, 0.92); border-bottom-color: var(--line); }
+    html[style*="--head-bg"] header.app-head { background: var(--head-bg); }
+    html[style*="--on-accent"] .head-btn.primary, html[style*="--on-accent"] .btn.primary, html[style*="--on-accent"] .chip.active, html[style*="--on-accent"] .seg button.active { color: var(--on-accent); }
     html.light .head-btn.primary, html.light .btn.primary, html.light .chip.active, html.light .seg button.active { color: #fff; }
     html.light .toggle.on .dot::after { border-color: #fff; }
     html.light .backdrop { background: rgba(15, 23, 42, 0.35); }
@@ -699,12 +709,23 @@
 
     <!-- ========== SETTINGS ========== -->
     <section class="view" id="view-settings">
-      <div class="panel" style="margin-bottom:14px;">
+      <div class="panel" style="margin-bottom:14px; max-width: 980px;">
         <h3>Appearance</h3>
+        <div class="theme-label" style="margin-top:4px;">Mode</div>
         <div class="seg" id="themeSeg">
           <button type="button" data-theme="dark">Dark</button>
           <button type="button" data-theme="light">Light</button>
         </div>
+        <div class="theme-label">Color</div>
+        <div id="themeSwatches" class="theme-grid"></div>
+        <div class="theme-label">Gallery</div>
+        <div id="themeGallery" class="theme-grid"></div>
+        <div class="theme-label">Bold Colors</div>
+        <div id="themeBold" class="theme-grid"></div>
+        <div class="theme-label">Soft &amp; Muted</div>
+        <div id="themeSoft" class="theme-grid"></div>
+        <div class="theme-label">Industrial</div>
+        <div id="themeIndustrial" class="theme-grid"></div>
       </div>
       <div class="panel">
         <h3>Connection</h3>
@@ -742,7 +763,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v12 · Dec 2";
+    const APP_VERSION = "v13 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1628,11 +1649,486 @@
     function hydrateIcons(root = document) {
       root.querySelectorAll("i[data-icon]").forEach(el => { el.outerHTML = icon(el.dataset.icon, 22); });
     }
-    function applyTheme(theme) {
-      const light = theme === "light";
-      document.documentElement.classList.toggle("light", light);
-      store.set(STORE_THEME, light ? "light" : "dark");
-      $("metaTheme").setAttribute("content", light ? "#ffffff" : "#0f172a");
+    /* ---------- THEMES (same set as ComfortCalc) ---------- */
+    const WARM_MENU = {
+      bg: 'linear-gradient(180deg, #fff7ed 0%, #feead4 55%, #fddcbf 100%)',
+      text: '#3f2a17', border: '#f3c9a0',
+      head: 'linear-gradient(90deg, #fed7aa, #fde68a)',
+      hover: 'rgba(120, 60, 10, 0.08)'
+    };
+    const THEME_BASE = {
+      dark:  { text: '#f8fafc', muted: '#94a3b8', money: '#4ade80', danger: '#f87171', dangerBorder: '#7f1d1d', shadow: 'none' },
+      light: { text: '#1f2937', muted: '#64748b', money: '#15803d', danger: '#dc2626', dangerBorder: '#fca5a5', shadow: '0 1px 3px rgba(15, 23, 42, 0.10)' }
+    };
+    const THEME_COLORS = [
+      { key: 'blue', name: 'Blue' }, { key: 'teal', name: 'Teal' }, { key: 'green', name: 'Green' },
+      { key: 'amber', name: 'Amber' }, { key: 'rose', name: 'Rose' }, { key: 'purple', name: 'Purple' }
+    ];
+    const THEMES = {
+      dark: {
+        blue:   { bg: '#0f172a', card: '#1e293b', card2: '#0b1224', border: '#334155', border2: '#475569', input: '#0f172a', footer: '#020617', accent: '#3b82f6', accentSoft: '#1e3a5f', lender: '#0ea5e9', onLender: '#082f49', price: '#38bdf8', email: '#0284c7', menu: WARM_MENU },
+        teal:   { bg: '#06171b', card: '#0f2a31', card2: '#0a1f24', border: '#1f4a53', border2: '#2c6470', input: '#06171b', footer: '#030d10', accent: '#14b8a6', accentSoft: '#134e4a', lender: '#22d3ee', onLender: '#083344', price: '#2dd4bf', email: '#0d9488' },
+        green:  { bg: '#0a1510', card: '#15281d', card2: '#0e1d15', border: '#27452f', border2: '#355b40', input: '#0a1510', footer: '#050d08', accent: '#22c55e', accentSoft: '#14532d', lender: '#a3e635', onLender: '#1a2e05', price: '#4ade80', email: '#16a34a' },
+        amber:  { bg: '#18110a', card: '#2a1d12', card2: '#20160d', border: '#4a3422', border2: '#62462e', input: '#18110a', footer: '#0e0905', accent: '#f59e0b', accentSoft: '#78350f', lender: '#fb923c', onLender: '#431407', price: '#fbbf24', email: '#d97706' },
+        rose:   { bg: '#1a0d12', card: '#2b1720', card2: '#211118', border: '#4c2a38', border2: '#653a4b', input: '#1a0d12', footer: '#0f070a', accent: '#f43f5e', accentSoft: '#881337', lender: '#f472b6', onLender: '#500724', price: '#fb7185', email: '#e11d48' },
+        purple: { bg: '#130f1f', card: '#221a35', card2: '#191329', border: '#3c3058', border2: '#4f406f', input: '#130f1f', footer: '#0a0812', accent: '#a855f7', accentSoft: '#4c1d95', lender: '#c084fc', onLender: '#2e1065', price: '#c4b5fd', email: '#9333ea' }
+      },
+      light: {
+        blue:   { bg: '#f1f5fb', card: '#ffffff', card2: '#e6eef8', border: '#cbd8ea', border2: '#a9bdd8', input: '#f8fbff', footer: '#ffffff', accent: '#2563eb', accentSoft: '#dbeafe', lender: '#0284c7', onLender: '#ffffff', price: '#0369a1', email: '#0284c7' },
+        teal:   { bg: '#effaf8', card: '#ffffff', card2: '#e0f3f0', border: '#bfe3dd', border2: '#97cfc6', input: '#f7fdfc', footer: '#ffffff', accent: '#0d9488', accentSoft: '#ccfbf1', lender: '#0891b2', onLender: '#ffffff', price: '#0f766e', email: '#0d9488' },
+        green:  { bg: '#f1f9f3', card: '#ffffff', card2: '#e2f2e7', border: '#c3e3cc', border2: '#9ccfaa', input: '#f8fdf9', footer: '#ffffff', accent: '#16a34a', accentSoft: '#dcfce7', lender: '#65a30d', onLender: '#ffffff', price: '#15803d', email: '#16a34a' },
+        amber:  { bg: '#fdf8f1', card: '#ffffff', card2: '#f8eee2', border: '#ead8c4', border2: '#d8bfa3', input: '#fffaf4', footer: '#fff7ed', accent: '#ea580c', accentSoft: '#ffedd5', lender: '#d97706', onLender: '#ffffff', price: '#c2410c', email: '#ea580c', menu: WARM_MENU },
+        rose:   { bg: '#fdf4f6', card: '#ffffff', card2: '#fbe7ec', border: '#f1cbd5', border2: '#e4a8b8', input: '#fffafb', footer: '#ffffff', accent: '#e11d48', accentSoft: '#ffe4e6', lender: '#db2777', onLender: '#ffffff', price: '#be123c', email: '#e11d48' },
+        purple: { bg: '#f7f5fd', card: '#ffffff', card2: '#eeeafb', border: '#d9d1f3', border2: '#bfb2ea', input: '#fcfbff', footer: '#ffffff', accent: '#7c3aed', accentSoft: '#ede9fe', lender: '#9333ea', onLender: '#ffffff', price: '#6d28d9', email: '#7c3aed' }
+      }
+    };
+    
+    function stars(list, color) {
+      return list.map(([x, y, r]) =>
+        `radial-gradient(circle at ${x}% ${y}%, ${color} 0 ${r}%, transparent ${r * 5}%)`).join(', ');
+    }
+    function blossoms(list, petal, centre) {
+      return list.map(([x, y]) =>
+        `radial-gradient(circle at ${x}% ${y}%, ${centre} 0 0.6%, ${petal} 0.75% 1.9%, transparent 2.8%)`).join(', ');
+    }
+    const THEME_GALLERY = {
+      dark: [
+        { key: 'starry', name: 'Starry Night', bg: '#0b1a3a',
+          bgImage: [
+            'radial-gradient(circle at 84% 11%, rgba(254,240,138,0.95) 0 1.8%, rgba(250,204,21,0.35) 3.2%, rgba(250,204,21,0.08) 9%, transparent 15%)',
+            stars([[18, 16, 0.4], [44, 7, 0.35], [63, 28, 0.35], [8, 44, 0.3], [93, 52, 0.3], [30, 62, 0.25], [74, 74, 0.3], [52, 90, 0.25]], 'rgba(254,249,195,0.9)'),
+            'radial-gradient(circle at 18% 16%, rgba(250,204,21,0.25) 0 1%, transparent 4%)',
+            'radial-gradient(circle at 63% 28%, rgba(250,204,21,0.22) 0 1%, transparent 4%)',
+            'repeating-radial-gradient(circle at 36% 34%, rgba(147,197,253,0.11) 0 14px, transparent 14px 34px)',
+            'repeating-radial-gradient(circle at 74% 64%, rgba(96,165,250,0.08) 0 10px, transparent 10px 28px)',
+            'linear-gradient(180deg, #0a1633 0%, #14306e 55%, #0b1a3a 100%)'
+          ].join(', '),
+          card: 'rgba(14, 30, 72, 0.88)', card2: 'rgba(9, 20, 50, 0.9)', border: '#2b4a8a', border2: '#3d5fa3',
+          input: '#0d1f47', footer: '#081330', accent: '#facc15', onAccent: '#1a1500', accentSoft: '#2c3a6e',
+          lender: '#60a5fa', onLender: '#081330', price: '#fde047', email: '#2563eb' },
+        { key: 'cafe', name: 'Café Terrace', bg: '#111a3d',
+          bgImage: [
+            'radial-gradient(ellipse 60% 45% at 12% 100%, rgba(251,191,36,0.40), transparent 70%)',
+            'radial-gradient(ellipse 40% 30% at 32% 88%, rgba(249,115,22,0.25), transparent 70%)',
+            stars([[75, 15, 0.3], [88, 30, 0.25], [60, 8, 0.25], [92, 10, 0.3], [68, 38, 0.2]], 'rgba(254,240,138,0.9)'),
+            'linear-gradient(165deg, #0e1838 0%, #1a2150 50%, #2a1f2e 100%)'
+          ].join(', '),
+          card: 'rgba(24, 30, 66, 0.9)', card2: 'rgba(16, 22, 52, 0.9)', border: '#3a4275', border2: '#4d5690',
+          input: '#141c44', footer: '#0b1230', accent: '#f59e0b', onAccent: '#1f1302', accentSoft: '#4a3a22',
+          lender: '#fbbf24', onLender: '#1f1302', price: '#fcd34d', email: '#d97706' },
+        { key: 'aurora', name: 'Northern Lights', bg: '#050b14',
+          bgImage: [
+            'radial-gradient(ellipse 80% 22% at 30% 16%, rgba(52,211,153,0.32), transparent 70%)',
+            'radial-gradient(ellipse 60% 20% at 68% 28%, rgba(45,212,191,0.24), transparent 70%)',
+            'radial-gradient(ellipse 45% 25% at 86% 8%, rgba(168,85,247,0.30), transparent 70%)',
+            stars([[20, 60, 0.15], [55, 70, 0.15], [82, 48, 0.15], [10, 85, 0.15], [40, 45, 0.12]], 'rgba(255,255,255,0.75)'),
+            'linear-gradient(180deg, #06121f 0%, #071a22 60%, #050b14 100%)'
+          ].join(', '),
+          card: 'rgba(10, 28, 36, 0.88)', card2: 'rgba(6, 20, 28, 0.9)', border: '#1d4048', border2: '#2a5862',
+          input: '#081820', footer: '#030a10', accent: '#34d399', onAccent: '#022c1d', accentSoft: '#134e3a',
+          lender: '#a78bfa', onLender: '#1e1038', price: '#5eead4', email: '#059669' },
+        { key: 'volcano', name: 'Volcano', bg: '#120806',
+          bgImage: [
+            'radial-gradient(ellipse 90% 50% at 50% 112%, rgba(239,68,68,0.45), transparent 70%)',
+            'radial-gradient(ellipse 50% 40% at 14% 102%, rgba(251,146,60,0.35), transparent 70%)',
+            stars([[30, 70, 0.2], [70, 60, 0.2], [55, 82, 0.25], [18, 55, 0.15], [86, 78, 0.18]], 'rgba(253,186,116,0.85)'),
+            'linear-gradient(180deg, #0d0605 0%, #1c0b08 60%, #2a0e08 100%)'
+          ].join(', '),
+          card: 'rgba(36, 16, 12, 0.9)', card2: 'rgba(26, 11, 8, 0.9)', border: '#4f2419', border2: '#6b3222',
+          input: '#1a0b08', footer: '#0a0403', accent: '#fb923c', onAccent: '#1f0a02', accentSoft: '#5a2410',
+          lender: '#f87171', onLender: '#2a0606', price: '#fdba74', email: '#ea580c' },
+        { key: 'nebula', name: 'Nebula', bg: '#0c0618',
+          bgImage: [
+            'radial-gradient(ellipse 60% 45% at 25% 30%, rgba(217,70,239,0.30), transparent 70%)',
+            'radial-gradient(ellipse 55% 40% at 75% 66%, rgba(59,130,246,0.28), transparent 70%)',
+            'radial-gradient(ellipse 35% 30% at 60% 18%, rgba(244,114,182,0.22), transparent 70%)',
+            stars([[12, 70, 0.15], [88, 22, 0.15], [45, 88, 0.15], [35, 12, 0.12], [65, 45, 0.12], [92, 85, 0.15]], 'rgba(255,255,255,0.8)'),
+            'linear-gradient(160deg, #0c0618 0%, #170b2e 50%, #0a0a24 100%)'
+          ].join(', '),
+          card: 'rgba(30, 16, 54, 0.88)', card2: 'rgba(20, 10, 40, 0.9)', border: '#43306b', border2: '#574088',
+          input: '#150b2a', footer: '#08040f', accent: '#e879f9', onAccent: '#2a0533', accentSoft: '#4a1d5e',
+          lender: '#818cf8', onLender: '#140c3a', price: '#f0abfc', email: '#c026d3' },
+        { key: 'irises', name: 'Irises', bg: '#0d1a14',
+          bgImage: [
+            'radial-gradient(ellipse 30% 45% at 10% 102%, rgba(99,102,241,0.42), transparent 70%)',
+            'radial-gradient(ellipse 25% 40% at 36% 106%, rgba(139,92,246,0.36), transparent 70%)',
+            'radial-gradient(ellipse 30% 45% at 68% 102%, rgba(79,70,229,0.40), transparent 70%)',
+            'radial-gradient(ellipse 25% 35% at 95% 106%, rgba(167,139,250,0.32), transparent 70%)',
+            'repeating-linear-gradient(100deg, rgba(34,197,94,0.05) 0 6px, transparent 6px 22px)',
+            'linear-gradient(180deg, #0f1f18 0%, #0d1a14 60%, #121a2a 100%)'
+          ].join(', '),
+          card: 'rgba(18, 36, 28, 0.9)', card2: 'rgba(12, 26, 20, 0.9)', border: '#2a4a3a', border2: '#3a5f4c',
+          input: '#0f1f18', footer: '#07100c', accent: '#8b5cf6', accentSoft: '#2e2a5a',
+          lender: '#4ade80', onLender: '#052e16', price: '#a5b4fc', email: '#7c3aed' }
+      ],
+      light: [
+        { key: 'sunflowers', name: 'Sunflowers', bg: '#fff8dc', text: '#3b2a0a', muted: '#7a6230',
+          bgImage: [
+            'radial-gradient(circle at 88% 9%, rgba(120,53,15,0.45) 0 2.2%, transparent 2.6%)',
+            'radial-gradient(circle at 88% 9%, rgba(250,204,21,0.65) 0 5%, rgba(234,179,8,0.25) 8.5%, transparent 18%)',
+            'radial-gradient(circle at 6% 92%, rgba(120,53,15,0.40) 0 2.6%, transparent 3%)',
+            'radial-gradient(circle at 6% 92%, rgba(250,204,21,0.55) 0 6%, rgba(234,179,8,0.2) 10%, transparent 20%)',
+            'repeating-linear-gradient(45deg, rgba(202,138,4,0.05) 0 2px, transparent 2px 14px)',
+            'linear-gradient(180deg, #fffbea 0%, #fef3c7 60%, #fde68a 100%)'
+          ].join(', '),
+          card: 'rgba(255, 253, 240, 0.92)', card2: 'rgba(254, 243, 199, 0.85)', border: '#f0d98a', border2: '#e0c060',
+          input: '#fffdf3', footer: '#fffbea', accent: '#d97706', accentSoft: '#fde68a',
+          lender: '#65a30d', onLender: '#ffffff', price: '#b45309', email: '#d97706' },
+        { key: 'almond', name: 'Almond Blossom', bg: '#cfe7e8', text: '#12323a', muted: '#4f6f74',
+          bgImage: [
+            blossoms([[10, 15], [22, 8], [78, 12], [90, 30], [6, 60], [94, 78], [70, 92], [30, 95], [55, 5], [16, 38]],
+                     'rgba(255,255,255,0.92)', 'rgba(244,114,182,0.75)'),
+            'linear-gradient(35deg, transparent 0 47.8%, rgba(68,64,60,0.16) 48% 48.6%, transparent 48.8%)',
+            'linear-gradient(-25deg, transparent 0 62%, rgba(68,64,60,0.12) 62.2% 62.6%, transparent 62.8%)',
+            'linear-gradient(160deg, #b9dfe2 0%, #d6ecec 50%, #e9f5f3 100%)'
+          ].join(', '),
+          card: 'rgba(255, 255, 255, 0.9)', card2: 'rgba(236, 247, 247, 0.85)', border: '#a9d2d4', border2: '#86bcc0',
+          input: '#f7fcfc', footer: '#f3fafa', accent: '#0e7490', accentSoft: '#cffafe',
+          lender: '#0d9488', onLender: '#ffffff', price: '#155e75', email: '#0e7490' },
+        { key: 'wheat', name: 'Wheatfield', bg: '#fef3c7', text: '#1f2a3a', muted: '#5b6474',
+          bgImage: [
+            'radial-gradient(ellipse 25% 7% at 25% 14%, rgba(255,255,255,0.9), transparent 70%)',
+            'radial-gradient(ellipse 20% 5% at 66% 22%, rgba(255,255,255,0.8), transparent 70%)',
+            'radial-gradient(circle at 86% 10%, rgba(253,224,71,0.95) 0 3%, rgba(253,224,71,0.3) 6%, transparent 12%)',
+            'linear-gradient(180deg, #bfdbfe 0%, #e0f2fe 38%, #fef3c7 55%, #fde68a 75%, #facc15 100%)'
+          ].join(', '),
+          card: 'rgba(255, 255, 255, 0.9)', card2: 'rgba(255, 251, 235, 0.85)', border: '#e5d38a', border2: '#d4bc5e',
+          input: '#fffdf5', footer: '#fffbeb', accent: '#1d4ed8', accentSoft: '#dbeafe',
+          lender: '#ca8a04', onLender: '#ffffff', price: '#1e40af', email: '#1d4ed8' },
+        { key: 'sakura', name: 'Cherry Blossom', bg: '#fdf2f8', text: '#3b1028', muted: '#86506c',
+          bgImage: [
+            blossoms([[8, 10], [20, 22], [85, 8], [92, 24], [74, 16], [4, 70], [14, 86], [90, 66], [80, 90], [48, 6]],
+                     'rgba(244,114,182,0.45)', 'rgba(190,24,93,0.55)'),
+            'linear-gradient(170deg, #fdf2f8 0%, #fce7f3 50%, #fbcfe8 100%)'
+          ].join(', '),
+          card: 'rgba(255, 255, 255, 0.9)', card2: 'rgba(253, 242, 248, 0.85)', border: '#f5c2dc', border2: '#ec9cc4',
+          input: '#fffafd', footer: '#fff5fa', accent: '#db2777', accentSoft: '#fce7f3',
+          lender: '#a21caf', onLender: '#ffffff', price: '#be185d', email: '#db2777' },
+        { key: 'seaside', name: 'Seaside', bg: '#e0f2fe', text: '#0c2a3a', muted: '#4b6a7a',
+          bgImage: [
+            'radial-gradient(ellipse 30% 6% at 30% 12%, rgba(255,255,255,0.85), transparent 70%)',
+            'radial-gradient(ellipse 22% 5% at 75% 20%, rgba(255,255,255,0.75), transparent 70%)',
+            'repeating-radial-gradient(ellipse at 50% 140%, rgba(14,165,233,0.08) 0 12px, transparent 12px 30px)',
+            'linear-gradient(180deg, #e0f2fe 0%, #ecfeff 45%, #ccfbf1 75%, #fef3c7 100%)'
+          ].join(', '),
+          card: 'rgba(255, 255, 255, 0.9)', card2: 'rgba(240, 249, 255, 0.85)', border: '#bae6fd', border2: '#7dd3fc',
+          input: '#f8fdff', footer: '#f0f9ff', accent: '#0284c7', accentSoft: '#e0f2fe',
+          lender: '#0d9488', onLender: '#ffffff', price: '#0369a1', email: '#0284c7' },
+        { key: 'provence', name: 'Lavender Fields', bg: '#faf5ff', text: '#2a1a4a', muted: '#6b5a8a',
+          bgImage: [
+            'radial-gradient(circle at 82% 12%, rgba(253,224,71,0.7) 0 3%, rgba(253,224,71,0.2) 7%, transparent 13%)',
+            'repeating-linear-gradient(0deg, rgba(139,92,246,0.10) 0 10px, rgba(167,139,250,0.03) 10px 26px)',
+            'linear-gradient(180deg, #faf5ff 0%, #ede9fe 50%, #ddd6fe 100%)'
+          ].join(', '),
+          card: 'rgba(255, 255, 255, 0.9)', card2: 'rgba(245, 243, 255, 0.85)', border: '#ddd6fe', border2: '#c4b5fd',
+          input: '#fcfbff', footer: '#faf5ff', accent: '#7c3aed', accentSoft: '#ede9fe',
+          lender: '#16a34a', onLender: '#ffffff', price: '#6d28d9', email: '#7c3aed' }
+      ]
+    };
+    
+    
+    function glow(x, y, color, size) {
+      return `radial-gradient(circle at ${x}% ${y}%, ${color}, transparent ${size}%)`;
+    }
+    const THEME_BOLD = {
+      dark: [
+        { key: 'synthwave', name: 'Synthwave', bg: '#1a0633',
+          bgImage: [
+            'radial-gradient(circle at 50% 78%, rgba(251,146,60,0.55) 0 9%, rgba(236,72,153,0.28) 17%, transparent 34%)',
+            'repeating-linear-gradient(0deg, rgba(34,211,238,0.10) 0 1px, transparent 1px 38px)',
+            'repeating-linear-gradient(90deg, rgba(34,211,238,0.07) 0 1px, transparent 1px 38px)',
+            'linear-gradient(180deg, #14052b 0%, #3b0a4f 58%, #1a0633 100%)'
+          ].join(', '),
+          card: 'rgba(36, 10, 62, 0.88)', card2: 'rgba(26, 6, 48, 0.9)', border: '#5b2a86', border2: '#7a3aa8',
+          input: '#1e0838', footer: '#10031f', accent: '#ff2e97', accentSoft: '#5a1446',
+          lender: '#22d3ee', onLender: '#062a33', price: '#67e8f9', email: '#db2777' },
+        { key: 'emerald', name: 'Emerald City', bg: '#04382c',
+          bgImage: [glow(85, 10, 'rgba(251,191,36,0.20)', 40), glow(10, 95, 'rgba(16,185,129,0.30)', 50),
+                    'linear-gradient(160deg, #065f46 0%, #04382c 55%, #022c22 100%)'].join(', '),
+          card: 'rgba(3, 48, 37, 0.88)', card2: 'rgba(2, 36, 28, 0.9)', border: '#11735a', border2: '#1a8f71',
+          input: '#033024', footer: '#011a14', accent: '#fbbf24', onAccent: '#2a1a00', accentSoft: '#3d4a1c',
+          lender: '#34d399', onLender: '#022c22', price: '#fcd34d', email: '#059669' },
+        { key: 'velvet', name: 'Royal Velvet', bg: '#2e0a57',
+          bgImage: [glow(80, 15, 'rgba(240,171,252,0.22)', 45), glow(15, 90, 'rgba(99,102,241,0.30)', 50),
+                    'linear-gradient(150deg, #4c1d95 0%, #2e0a57 50%, #1e1b4b 100%)'].join(', '),
+          card: 'rgba(40, 12, 80, 0.88)', card2: 'rgba(30, 8, 62, 0.9)', border: '#5f35a6', border2: '#7647c4',
+          input: '#260a4c', footer: '#14062e', accent: '#f0abfc', onAccent: '#3b0764', accentSoft: '#5b2a7a',
+          lender: '#fcd34d', onLender: '#3b2600', price: '#f5d0fe', email: '#a21caf' },
+        { key: 'merlot', name: 'Merlot', bg: '#3a0b18',
+          bgImage: [glow(20, 10, 'rgba(244,63,94,0.25)', 45), glow(90, 90, 'rgba(190,18,60,0.30)', 50),
+                    'linear-gradient(170deg, #5c0f24 0%, #3a0b18 55%, #1f060d 100%)'].join(', '),
+          card: 'rgba(52, 10, 22, 0.88)', card2: 'rgba(38, 7, 16, 0.9)', border: '#7a2238', border2: '#972d48',
+          input: '#300915', footer: '#16040a', accent: '#fda4af', onAccent: '#4c0519', accentSoft: '#6b1a30',
+          lender: '#fbbf24', onLender: '#3b2600', price: '#fecdd3', email: '#e11d48' },
+        { key: 'espresso', name: 'Espresso', bg: '#2a1a12',
+          bgImage: [glow(85, 12, 'rgba(214,167,122,0.20)', 45), glow(10, 90, 'rgba(146,64,14,0.30)', 50),
+                    'linear-gradient(165deg, #3d2618 0%, #2a1a12 55%, #170e09 100%)'].join(', '),
+          card: 'rgba(52, 34, 23, 0.9)', card2: 'rgba(38, 24, 16, 0.9)', border: '#5e4330', border2: '#7a583f',
+          input: '#24160f', footer: '#120b07', accent: '#d6a77a', onAccent: '#2a1a12', accentSoft: '#5a3e2a',
+          lender: '#f59e0b', onLender: '#2a1a00', price: '#f2c9a0', email: '#b45309' },
+        { key: 'deepsea', name: 'Deep Sea', bg: '#012a40',
+          bgImage: [glow(50, -10, 'rgba(56,189,248,0.28)', 55), glow(90, 95, 'rgba(255,183,3,0.12)', 40),
+                    'linear-gradient(180deg, #03496b 0%, #012a40 50%, #00121f 100%)'].join(', '),
+          card: 'rgba(2, 40, 60, 0.88)', card2: 'rgba(1, 28, 44, 0.9)', border: '#0f5577', border2: '#176b94',
+          input: '#012235', footer: '#000d17', accent: '#ffb703', onAccent: '#2a1d00', accentSoft: '#3d4a2a',
+          lender: '#38bdf8', onLender: '#012a40', price: '#7dd3fc', email: '#0284c7' }
+      ],
+      light: [
+        { key: 'tangerine', name: 'Tangerine', bg: '#ffc999', text: '#3a1a05', muted: '#7a4a25',
+          bgImage: [glow(85, 10, 'rgba(255,255,255,0.45)', 40), glow(10, 95, 'rgba(249,115,22,0.35)', 50),
+                    'linear-gradient(160deg, #ffe0bf 0%, #ffc999 50%, #ffab73 100%)'].join(', '),
+          card: 'rgba(255, 250, 244, 0.88)', card2: 'rgba(255, 236, 214, 0.85)', border: '#f5b380', border2: '#e8955a',
+          input: '#fff8f0', footer: '#ffe9d4', accent: '#c2410c', accentSoft: '#fed7aa',
+          lender: '#0f766e', onLender: '#ffffff', price: '#9a3412', email: '#c2410c' },
+        { key: 'bubblegum', name: 'Bubblegum', bg: '#ffc2dd', text: '#3d0a24', muted: '#8a4466',
+          bgImage: [glow(15, 10, 'rgba(255,255,255,0.5)', 40), glow(90, 90, 'rgba(236,72,153,0.30)', 50),
+                    'linear-gradient(160deg, #ffdcec 0%, #ffc2dd 50%, #ffa3cc 100%)'].join(', '),
+          card: 'rgba(255, 248, 252, 0.88)', card2: 'rgba(255, 228, 240, 0.85)', border: '#f5a8cb', border2: '#ec86b5',
+          input: '#fff7fb', footer: '#ffe4f0', accent: '#be185d', accentSoft: '#fbcfe8',
+          lender: '#7c3aed', onLender: '#ffffff', price: '#9d174d', email: '#be185d' },
+        { key: 'lime', name: 'Lime Sorbet', bg: '#d4f59a', text: '#1c2a05', muted: '#55702a',
+          bgImage: [glow(85, 12, 'rgba(255,255,255,0.5)', 40), glow(10, 92, 'rgba(132,204,22,0.35)', 50),
+                    'linear-gradient(160deg, #ecfccb 0%, #d4f59a 50%, #bef264 100%)'].join(', '),
+          card: 'rgba(252, 255, 244, 0.88)', card2: 'rgba(240, 252, 214, 0.85)', border: '#b7e070', border2: '#9acb4a',
+          input: '#fbfff2', footer: '#effcd6', accent: '#4d7c0f', accentSoft: '#d9f99d',
+          lender: '#0e7490', onLender: '#ffffff', price: '#3f6212', email: '#4d7c0f' },
+        { key: 'lagoon', name: 'Lagoon', bg: '#9eeae2', text: '#06302c', muted: '#2f6b64',
+          bgImage: [glow(20, 8, 'rgba(255,255,255,0.55)', 40), glow(88, 92, 'rgba(20,184,166,0.35)', 50),
+                    'linear-gradient(160deg, #ccfbf1 0%, #9eeae2 50%, #6fd8cf 100%)'].join(', '),
+          card: 'rgba(245, 255, 253, 0.88)', card2: 'rgba(214, 250, 245, 0.85)', border: '#7fd4cb', border2: '#5bc0b5',
+          input: '#f5fffd', footer: '#d6faf5', accent: '#0f766e', accentSoft: '#ccfbf1',
+          lender: '#c2410c', onLender: '#ffffff', price: '#115e59', email: '#0f766e' },
+        { key: 'lilac', name: 'Lilac', bg: '#d6c8ff', text: '#21104a', muted: '#5c4a8a',
+          bgImage: [glow(85, 10, 'rgba(255,255,255,0.5)', 40), glow(12, 92, 'rgba(139,92,246,0.30)', 50),
+                    'linear-gradient(160deg, #ede6ff 0%, #d6c8ff 50%, #bfa8ff 100%)'].join(', '),
+          card: 'rgba(251, 249, 255, 0.88)', card2: 'rgba(237, 230, 255, 0.85)', border: '#bba6f5', border2: '#a087ea',
+          input: '#fbf9ff', footer: '#ede6ff', accent: '#6d28d9', accentSoft: '#ddd6fe',
+          lender: '#db2777', onLender: '#ffffff', price: '#5b21b6', email: '#6d28d9' },
+        { key: 'lemonade', name: 'Lemonade', bg: '#fff09a', text: '#332500', muted: '#7a6420',
+          bgImage: [glow(15, 10, 'rgba(255,255,255,0.55)', 40), glow(88, 92, 'rgba(250,204,21,0.40)', 50),
+                    'linear-gradient(160deg, #fff9c9 0%, #fff09a 50%, #ffe45c 100%)'].join(', '),
+          card: 'rgba(255, 254, 245, 0.88)', card2: 'rgba(255, 249, 210, 0.85)', border: '#f0dc6a', border2: '#e0c840',
+          input: '#fffef5', footer: '#fff9d2', accent: '#a16207', accentSoft: '#fef08a',
+          lender: '#be185d', onLender: '#ffffff', price: '#854d0e', email: '#a16207' }
+      ]
+    };
+    
+    
+    function soft(key, name, mode, c) {
+      const dark = mode === 'dark';
+      return Object.assign({
+        key: key, name: name, bg: c.bg,
+        bgImage: [glow(85, 8, c.glow, 45), `linear-gradient(165deg, ${c.top} 0%, ${c.bg} 55%, ${c.bottom} 100%)`].join(', '),
+        card: c.card, card2: c.card2, input: c.input, footer: c.footer,
+        onLender: dark ? c.bg : '#ffffff'
+      }, c);
+    }
+    const THEME_SOFT = {
+      dark: [
+        soft('slatemist', 'Slate Mist', 'dark', { bg: '#2a3038', top: '#323a44', bottom: '#20252c', glow: 'rgba(143,179,201,0.14)',
+          card: 'rgba(52, 60, 70, 0.9)', card2: 'rgba(40, 46, 54, 0.9)', border: '#4a5562', border2: '#5c6876', input: '#262c33', footer: '#1c2026',
+          accent: '#8fb3c9', onAccent: '#18222a', accentSoft: '#3d4c58', lender: '#a8c0b4', price: '#b9d0de', email: '#5f8299',
+          text: '#e6ebef', muted: '#9aa6b2' }),
+        soft('sagenight', 'Sage Night', 'dark', { bg: '#263029', top: '#2e3a31', bottom: '#1c241e', glow: 'rgba(163,196,168,0.14)',
+          card: 'rgba(48, 60, 51, 0.9)', card2: 'rgba(37, 47, 40, 0.9)', border: '#475a4b', border2: '#58705d', input: '#222b24', footer: '#181e19',
+          accent: '#a3c4a8', onAccent: '#18241a', accentSoft: '#3c4d3f', lender: '#c9b98f', price: '#bcd6bf', email: '#5f7f64',
+          text: '#e7ede7', muted: '#9aab9c' }),
+        soft('dustyplum', 'Dusty Plum', 'dark', { bg: '#2e2630', top: '#382e3a', bottom: '#221c24', glow: 'rgba(200,162,200,0.14)',
+          card: 'rgba(58, 48, 60, 0.9)', card2: 'rgba(45, 37, 47, 0.9)', border: '#5a4a5d', border2: '#6d5a70', input: '#29222b', footer: '#1d181f',
+          accent: '#c8a2c8', onAccent: '#2a1d2a', accentSoft: '#4d3d4f', lender: '#a2b4c8', price: '#dcbfdc', email: '#86668a',
+          text: '#efe8ef', muted: '#ab9dad' }),
+        soft('mocha', 'Mocha', 'dark', { bg: '#2e2824', top: '#38302b', bottom: '#221d1a', glow: 'rgba(201,169,138,0.14)',
+          card: 'rgba(58, 50, 45, 0.9)', card2: 'rgba(45, 39, 35, 0.9)', border: '#5a4e45', border2: '#6e6055', input: '#29231f', footer: '#1d1916',
+          accent: '#c9a98a', onAccent: '#2a2018', accentSoft: '#4d4238', lender: '#9fb3a3', price: '#dcc2a8', email: '#8a6c52',
+          text: '#efe9e3', muted: '#ab9f95' }),
+        soft('storm', 'Storm', 'dark', { bg: '#262b33', top: '#2f353f', bottom: '#1c2027', glow: 'rgba(154,168,199,0.14)',
+          card: 'rgba(48, 54, 64, 0.9)', card2: 'rgba(37, 42, 50, 0.9)', border: '#475061', border2: '#586275', input: '#22262e', footer: '#181b21',
+          accent: '#9aa8c7', onAccent: '#1a1f2a', accentSoft: '#3c4459', lender: '#c7b59a', price: '#b6c1da', email: '#64739a',
+          text: '#e8eaf0', muted: '#9ba2b2' }),
+        soft('moss', 'Moss', 'dark', { bg: '#2a2e24', top: '#33382c', bottom: '#1f221b', glow: 'rgba(181,192,143,0.14)',
+          card: 'rgba(53, 58, 46, 0.9)', card2: 'rgba(41, 45, 36, 0.9)', border: '#50573f', border2: '#626a4e', input: '#252920', footer: '#1a1d16',
+          accent: '#b5c08f', onAccent: '#20241a', accentSoft: '#454b36', lender: '#c0a08f', price: '#ccd5ad', email: '#727d4f',
+          text: '#ecede6', muted: '#a2a796' })
+      ],
+      light: [
+        soft('linen', 'Linen', 'light', { bg: '#f4efe8', top: '#f9f6f1', bottom: '#ebe3d8', glow: 'rgba(255,255,255,0.6)',
+          card: 'rgba(255, 253, 250, 0.9)', card2: 'rgba(246, 240, 232, 0.85)', border: '#e0d5c6', border2: '#cbbca8', input: '#fffdf9', footer: '#f9f5ef',
+          accent: '#8a6f55', accentSoft: '#ede3d6', lender: '#6f8a7a', price: '#6e563f', email: '#8a6f55',
+          text: '#3a3026', muted: '#80705f' }),
+        soft('sage', 'Sage', 'light', { bg: '#e9efe8', top: '#f3f7f2', bottom: '#dce5da', glow: 'rgba(255,255,255,0.6)',
+          card: 'rgba(252, 254, 252, 0.9)', card2: 'rgba(236, 243, 235, 0.85)', border: '#ccdac9', border2: '#b0c4ac', input: '#fbfdfb', footer: '#f1f6f0',
+          accent: '#5f7d64', accentSoft: '#dde8db', lender: '#8a7a5f', price: '#4b6650', email: '#5f7d64',
+          text: '#253027', muted: '#66766a' }),
+        soft('mist', 'Mist', 'light', { bg: '#e8eef2', top: '#f2f6f8', bottom: '#dae3e9', glow: 'rgba(255,255,255,0.6)',
+          card: 'rgba(252, 253, 254, 0.9)', card2: 'rgba(235, 241, 245, 0.85)', border: '#cbd8e0', border2: '#aebfcb', input: '#fbfcfd', footer: '#f0f4f7',
+          accent: '#57768a', accentSoft: '#dbe5ec', lender: '#7a6f8a', price: '#46616f', email: '#57768a',
+          text: '#24303a', muted: '#647480' }),
+        soft('blush', 'Blush', 'light', { bg: '#f4e9e9', top: '#f9f3f3', bottom: '#ebdcdc', glow: 'rgba(255,255,255,0.6)',
+          card: 'rgba(255, 252, 252, 0.9)', card2: 'rgba(246, 237, 237, 0.85)', border: '#e5cfcf', border2: '#d2b2b2', input: '#fffbfb', footer: '#f9f2f2',
+          accent: '#a0646a', accentSoft: '#f0dfe0', lender: '#6a7fa0', price: '#844f55', email: '#a0646a',
+          text: '#3a2628', muted: '#856a6c' }),
+        soft('dove', 'Dove', 'light', { bg: '#ececee', top: '#f5f5f6', bottom: '#e0e0e3', glow: 'rgba(255,255,255,0.6)',
+          card: 'rgba(253, 253, 253, 0.9)', card2: 'rgba(240, 240, 242, 0.85)', border: '#d6d6db', border2: '#bcbcc4', input: '#fcfcfd', footer: '#f4f4f5',
+          accent: '#5e6470', accentSoft: '#e2e3e7', lender: '#7a8a7f', price: '#4a4f59', email: '#5e6470',
+          text: '#26282d', muted: '#6c707a' }),
+        soft('oat', 'Oat', 'light', { bg: '#f1ece2', top: '#f7f4ee', bottom: '#e6dfd0', glow: 'rgba(255,255,255,0.6)',
+          card: 'rgba(254, 252, 248, 0.9)', card2: 'rgba(244, 239, 229, 0.85)', border: '#ddd3c0', border2: '#c7b99f', input: '#fefcf8', footer: '#f8f5ef',
+          accent: '#8a7a52', accentSoft: '#ebe4d3', lender: '#5f7a8a', price: '#6d603f', email: '#8a7a52',
+          text: '#35301f', muted: '#7d755f' })
+      ]
+    };
+
+    
+    const BRUSHED = 'repeating-linear-gradient(90deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 4px)';
+    const DIAMOND_PLATE = [
+      'repeating-linear-gradient(45deg, rgba(255,255,255,0.035) 0 5px, transparent 5px 26px)',
+      'repeating-linear-gradient(-45deg, rgba(0,0,0,0.10) 0 5px, transparent 5px 26px)'
+    ].join(', ');
+    const THEME_INDUSTRIAL = {
+      dark: [
+        { key: 'foundry', name: 'Foundry', bg: '#2a2c2e',
+          bgImage: [
+            glow(12, 105, 'rgba(194,84,27,0.40)', 55),
+            glow(95, 70, 'rgba(160,70,30,0.22)', 40),
+            'repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0 2px, transparent 2px 220px)',
+            BRUSHED,
+            'linear-gradient(160deg, #44484c 0%, #2a2c2e 50%, #1b1c1d 100%)'
+          ].join(', '),
+          card: 'rgba(46, 48, 51, 0.92)', card2: 'rgba(34, 36, 38, 0.92)', border: '#4d5155', border2: '#62676c',
+          input: '#232527', footer: '#151617', accent: '#c2541b', accentSoft: '#4a2f22',
+          lender: '#9ca3ab', onLender: '#1b1c1d', price: '#e8834a', email: '#a3461a',
+          text: '#eceae7', muted: '#a19d98' },
+        { key: 'ironworks', name: 'Iron Works', bg: '#1f2123',
+          bgImage: [
+            glow(90, 0, 'rgba(217,119,66,0.28)', 45),
+            glow(0, 100, 'rgba(120,53,15,0.35)', 50),
+            DIAMOND_PLATE,
+            'linear-gradient(180deg, #33363a 0%, #1f2123 60%, #141516 100%)'
+          ].join(', '),
+          card: 'rgba(40, 42, 45, 0.92)', card2: 'rgba(30, 32, 34, 0.92)', border: '#46494e', border2: '#5a5e64',
+          input: '#1c1e20', footer: '#101112', accent: '#d97742', onAccent: '#1f1206', accentSoft: '#4d3020',
+          lender: '#a8a29e', onLender: '#1f2123', price: '#f0a070', email: '#b45f2e',
+          text: '#ebe9e6', muted: '#9f9b96' },
+        { key: 'burntsteel', name: 'Burnt Steel', bg: '#2b2522',
+          bgImage: [
+            'repeating-linear-gradient(0deg, rgba(0,0,0,0.25) 0 2px, transparent 2px 200px)',
+            BRUSHED,
+            glow(100, 100, 'rgba(204,85,0,0.35)', 55),
+            'linear-gradient(170deg, #3a3c3f 0%, #2e2d2d 35%, #4a2a17 70%, #8a3d10 100%)'
+          ].join(', '),
+          card: 'rgba(44, 40, 38, 0.92)', card2: 'rgba(33, 30, 28, 0.92)', border: '#57493f', border2: '#6e5a4c',
+          input: '#221e1c', footer: '#141110', accent: '#cc5500', accentSoft: '#53301a',
+          lender: '#9ca3ab', onLender: '#1b1c1d', price: '#ff8a3d', email: '#b34a00',
+          text: '#efe9e4', muted: '#a89d94' },
+        { key: 'foundryember', name: 'Foundry Ember', bg: '#2a2c2e',
+          bgImage: [
+            glow(12, 105, 'rgba(194,84,27,0.40)', 55),
+            glow(95, 70, 'rgba(160,70,30,0.22)', 40),
+            'repeating-linear-gradient(0deg, rgba(0,0,0,0.28) 0 2px, transparent 2px 220px)',
+            BRUSHED,
+            'linear-gradient(160deg, #44484c 0%, #2a2c2e 50%, #1b1c1d 100%)'
+          ].join(', '),
+          buttonGrad: 'linear-gradient(135deg, #f08a3e 0%, #cc5500 50%, #8a3a0c 100%)',
+          card: 'rgba(46, 48, 51, 0.92)', card2: 'rgba(34, 36, 38, 0.92)', border: '#4d5155', border2: '#62676c',
+          input: '#232527', footer: '#151617', accent: '#cc5500', accentSoft: '#4a2f22',
+          lender: '#9ca3ab', onLender: '#1b1c1d', price: '#f0904f', email: '#cc5500',
+          text: '#eceae7', muted: '#a19d98' },
+        { key: 'graphite', name: 'Graphite', bg: '#4a4d51',
+          bgImage: 'linear-gradient(160deg, #8a8e93 0%, #64686d 35%, #45484c 70%, #2c2e31 100%)',
+          buttonGrad: 'linear-gradient(180deg, #e0691a 0%, #cc5500 100%)',
+          card: 'rgba(40, 42, 45, 0.96)', card2: 'rgba(30, 32, 34, 0.96)', border: '#55585d', border2: '#6a6e73',
+          input: '#232527', footer: '#202224', accent: '#cc5500', accentSoft: '#5a3420',
+          lender: '#cc5500', onLender: '#ffffff', price: '#ff8a3d', email: '#cc5500',
+          pillBg: '#ffffff', pillText: '#2a2c2f', pillBorder: '#d6d8db',
+          segBg: '#ffffff', segText: '#4a4d51', btn2Text: '#cc5500', btn2Danger: '#c62828',
+          text: '#f2f2f2', muted: '#b4b7bb' }
+      ],
+      light: [
+        { key: 'concrete', name: 'Concrete & Rust', bg: '#d6d3ce',
+          bgImage: [
+            glow(100, 0, 'rgba(183,80,30,0.30)', 45),
+            glow(0, 100, 'rgba(140,60,20,0.18)', 45),
+            'repeating-linear-gradient(0deg, rgba(0,0,0,0.06) 0 1px, transparent 1px 160px)',
+            'repeating-linear-gradient(90deg, rgba(0,0,0,0.05) 0 1px, transparent 1px 240px)',
+            'linear-gradient(160deg, #e8e6e2 0%, #d3d0cb 60%, #bdb7b0 100%)'
+          ].join(', '),
+          card: 'rgba(250, 249, 247, 0.92)', card2: 'rgba(236, 234, 230, 0.88)', border: '#c4beb6', border2: '#aaa299',
+          input: '#fbfaf8', footer: '#efedea', accent: '#a4441a', accentSoft: '#f0dccf',
+          lender: '#57606a', onLender: '#ffffff', price: '#8a3a16', email: '#a4441a',
+          text: '#26211d', muted: '#625a53' },
+        { key: 'galvanized', name: 'Galvanized', bg: '#dde1e4',
+          bgImage: [
+            glow(95, 95, 'rgba(180,83,9,0.22)', 45),
+            'repeating-linear-gradient(45deg, rgba(255,255,255,0.35) 0 5px, transparent 5px 26px)',
+            'repeating-linear-gradient(-45deg, rgba(0,0,0,0.04) 0 5px, transparent 5px 26px)',
+            'linear-gradient(180deg, #eef0f2 0%, #d9dde1 55%, #c3c8cd 100%)'
+          ].join(', '),
+          card: 'rgba(250, 251, 252, 0.92)', card2: 'rgba(234, 237, 240, 0.88)', border: '#c2c8ce', border2: '#a6aeb6',
+          input: '#fbfcfc', footer: '#eef0f2', accent: '#b45309', accentSoft: '#f3e1cf',
+          lender: '#475569', onLender: '#ffffff', price: '#92400e', email: '#b45309',
+          text: '#1f2429', muted: '#5b636c' },
+        { key: 'burntmill', name: 'Burnt Orange Mill', bg: '#e0d6cf',
+          bgImage: [
+            'repeating-linear-gradient(90deg, rgba(0,0,0,0.035) 0 1px, transparent 1px 5px)',
+            'repeating-linear-gradient(0deg, rgba(0,0,0,0.06) 0 1px, transparent 1px 180px)',
+            glow(100, 100, 'rgba(204,85,0,0.30)', 55),
+            'linear-gradient(170deg, #eceae7 0%, #d9d6d2 40%, #e3b896 75%, #d9824a 100%)'
+          ].join(', '),
+          card: 'rgba(251, 249, 247, 0.92)', card2: 'rgba(240, 233, 227, 0.88)', border: '#d1bfb1', border2: '#bc9f8a',
+          input: '#fcfaf8', footer: '#f3ece6', accent: '#b34a00', accentSoft: '#f6dcc6',
+          lender: '#4b5563', onLender: '#ffffff', price: '#993f00', email: '#b34a00',
+          text: '#2a211b', muted: '#665a51' }
+      ]
+    };
+
+    ['dark', 'light'].forEach(m => {
+      [THEME_GALLERY, THEME_BOLD, THEME_SOFT, THEME_INDUSTRIAL].forEach(group => {
+        group[m].forEach(t => { THEMES[m][t.key] = t; });
+      });
+    });
+
+    // "CRM Classic" = the CRM's original colours (no overrides)
+    const CLASSIC = { key: "classic", name: "CRM Classic" };
+    THEMES.dark.classic = { classic: true, bg: "#0f172a", card: "#1e293b", border: "#334155", accent: "#38bdf8", lender: "#22c55e" };
+    THEMES.light.classic = { classic: true, bg: "#eef2f7", card: "#ffffff", border: "#d6dee8", accent: "#0284c7", lender: "#16a34a" };
+    const THEME_VAR_KEYS = ["--bg", "--bg-deep", "--card", "--card-hi", "--line", "--line-soft", "--ink", "--ink-2", "--muted",
+      "--accent", "--accent-strong", "--accent-tint", "--bg-image", "--head-bg", "--on-accent"];
+    function hexToRgba(hex, alpha) {
+      const n = parseInt(hex.replace("#", ""), 16);
+      return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+    }
+    function hexA(hex, a) {
+      const h = String(hex || "").replace("#", "");
+      if (!/^[0-9a-f]{6}$/i.test(h)) return hex;
+      return hexToRgba("#" + h, a);
+    }
+    let themeState = { mode: "dark", color: "classic" };
+    function applyTheme(mode, color) {
+      if (mode) themeState.mode = mode === "light" ? "light" : "dark";
+      if (color) themeState.color = color;
+      if (!THEMES[themeState.mode][themeState.color]) themeState.color = "classic";
+      const light = themeState.mode === "light";
+      const t = THEMES[themeState.mode][themeState.color];
+      const base = THEME_BASE[themeState.mode];
+      const root = document.documentElement;
+      root.classList.toggle("light", light);
+      THEME_VAR_KEYS.forEach(k => root.style.removeProperty(k));
+      if (!t.classic) {
+        const vars = {
+          "--bg": t.bg, "--bg-deep": t.footer || t.bg, "--card": t.card, "--card-hi": t.card2 || t.card,
+          "--line": t.border2 || t.border, "--line-soft": t.border,
+          "--ink": t.text || base.text, "--ink-2": t.text || base.text, "--muted": t.muted || base.muted,
+          "--accent": t.accent, "--accent-strong": t.accent, "--accent-tint": hexA(t.accent, 0.16),
+          "--bg-image": t.bgImage || "none",
+          "--head-bg": light ? hexA(t.card, 0.92) : hexA(t.footer || t.bg, 0.92),
+          "--on-accent": t.onAccent || "#ffffff"
+        };
+        Object.keys(vars).forEach(k => vars[k] && root.style.setProperty(k, vars[k]));
+      }
+      root.style.colorScheme = themeState.mode;
+      store.set(STORE_THEME, JSON.stringify(themeState));
+      const barColor = t.classic ? (light ? "#ffffff" : "#0f172a") : (light ? t.card : (t.footer || t.bg));
+      $("metaTheme").setAttribute("content", barColor);
       // Native app (iPad / Android): match the status bar (clock, battery) to the theme
       try {
         const SB = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
@@ -1641,12 +2137,38 @@
           SB.setStyle({ style: light ? "LIGHT" : "DARK" }).catch(() => {});
           if (window.Capacitor.getPlatform() === "android") {
             SB.setOverlaysWebView({ overlay: false }).catch(() => {});
-            SB.setBackgroundColor({ color: light ? "#ffffff" : "#020617" }).catch(() => {});
+            SB.setBackgroundColor({ color: barColor }).catch(() => {});
           }
         }
       } catch (_) {}
       $("themeToggleLabel").textContent = light ? "Dark theme" : "Light theme";
-      document.querySelectorAll("#themeSeg [data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === (light ? "light" : "dark")));
+      document.querySelectorAll("#themeSeg [data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === themeState.mode));
+      renderThemeSwatches();
+    }
+    function renderThemeSwatches() {
+      if (!$("themeSwatches")) return;
+      const mode = themeState.mode;
+      const base = THEME_BASE[mode];
+      const swatch = c => {
+        const t = THEMES[mode][c.key];
+        if (!t) return "";
+        const active = c.key === themeState.color;
+        return `<button type="button" class="theme-swatch ${active ? "active" : ""}" data-theme-color="${esc(c.key)}">
+            <div class="theme-swatch-preview" style="background:${t.bgImage || t.bg};">
+              <span style="background:${t.buttonGrad || t.accent}; width:60%;"></span>
+              <span style="background:${t.card}; border:1px solid ${t.border};"></span>
+              <span style="background:${t.lender}; width:40%;"></span>
+            </div>
+            <div class="theme-swatch-name" style="background:${t.card}; color:${t.text || base.text};">
+              ${esc(c.name)}${active ? `<span style="color:${t.accent};">✓</span>` : ""}
+            </div>
+          </button>`;
+      };
+      $("themeSwatches").innerHTML = [CLASSIC, ...THEME_COLORS].map(swatch).join("");
+      $("themeGallery").innerHTML = THEME_GALLERY[mode].map(swatch).join("");
+      $("themeBold").innerHTML = THEME_BOLD[mode].map(swatch).join("");
+      $("themeSoft").innerHTML = THEME_SOFT[mode].map(swatch).join("");
+      $("themeIndustrial").innerHTML = THEME_INDUSTRIAL[mode].map(swatch).join("");
     }
     function applyRange() {
       $("dFrom").value = state.from;
@@ -1794,10 +2316,20 @@
 
       // Theme
       $("themeToggle").addEventListener("click", () => {
-        applyTheme(document.documentElement.classList.contains("light") ? "dark" : "light");
+        applyTheme(themeState.mode === "light" ? "dark" : "light");
       });
       document.querySelectorAll("#themeSeg [data-theme]").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.theme)));
-      applyTheme(store.get(STORE_THEME, "dark"));
+      document.addEventListener("click", e => {
+        const sw = e.target.closest && e.target.closest("[data-theme-color]");
+        if (sw) applyTheme(null, sw.dataset.themeColor);
+      });
+      {
+        // Saved as {mode,color}; older versions saved just "dark" / "light"
+        const raw = store.get(STORE_THEME, "dark");
+        let saved = { mode: raw === "light" ? "light" : "dark", color: "classic" };
+        try { const j = JSON.parse(raw); if (j && j.mode) saved = j; } catch (_) {}
+        applyTheme(saved.mode, saved.color);
+      }
 
       // Keep every section's table scrolled to the same column, like one sheet
       let syncing = false;
