@@ -564,7 +564,7 @@
     function toggleRollup() {
       rollupActive = !rollupActive;
       $("btn-rollup").textContent = rollupActive ? "☑ roll-up" : "☐ roll-up";
-      renderPipeline();
+      loadLeads();
     }
 
     function esc(s) {
@@ -626,7 +626,11 @@
     async function loadLeads() {
       $("pipeline-container").innerHTML = `<div class="panel">Loading Jamie sheet...</div>`;
       try {
-        const data = await apiGet({ action: "leads", limit: 350 });
+        const data = await apiGet({
+          action: "leads",
+          limit: 500,
+          rollup: rollupActive
+        });
         allLeads = data.leads || [];
         renderPipeline();
       } catch (e) {
@@ -888,4 +892,3 @@
   </script>
 </body>
 </html>
- 
