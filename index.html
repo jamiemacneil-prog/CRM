@@ -3285,7 +3285,7 @@ var qrcode = function() {
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v37 · Dec 2";
+    const APP_VERSION = "v38 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -4859,7 +4859,7 @@ var qrcode = function() {
               ${svg ? `<div class="callqr-code">${svg}</div>` : ""}
               <div class="callqr-actions">
                 <button type="button" class="btn" id="callCopy">Copy number</button>
-                <a class="btn" href="${esc(tel)}">Call from this Mac</a>
+                <a class="btn" href="${esc(tel)}">${/Win/i.test(navigator.platform || navigator.userAgent) ? "Call with Phone Link" : /Mac/i.test(navigator.platform || navigator.userAgent) ? "Call from this Mac" : "Call from this computer"}</a>
               </div>
             </div>`,
           submit: "Done", onSubmit: () => true
