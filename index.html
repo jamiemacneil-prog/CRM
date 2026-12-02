@@ -773,6 +773,16 @@
     html.theme-jamie .ltable.today-head { margin-bottom: 0; border-bottom: 0; }
     html.theme-jamie #view-today .ltable.today-body { border-top: 0; }
     @media (max-width: 700px) { .ltable.today-body .lhead { display: none; } }
+  
+    /* Pipeline: search bar, Roll-up and status buttons stay frozen under the top bar, with the column header below them */
+    .pipe-tools {
+      position: -webkit-sticky; position: sticky; top: var(--app-head-h, 64px); z-index: 22;
+      margin-top: -14px; padding-top: 14px;
+      background-color: var(--bg); background-image: var(--bg-image, none); background-attachment: fixed; background-size: cover;
+    }
+    .pipe-tools .chips { margin-bottom: 0; padding-bottom: 12px; }
+    #view-pipeline .pipe-head-wrap { top: calc(var(--app-head-h, 64px) + var(--pipe-tools-h, 0px)); }
+    @media (max-width: 700px) { .pipe-tools { position: static; margin-top: 0; padding-top: 0; } }
   </style>
 </head>
 <body>
@@ -838,6 +848,7 @@
 
     <!-- ========== PIPELINE ========== -->
     <section class="view" id="view-pipeline">
+      <div class="pipe-tools" id="pipeTools">
       <div class="toolbar">
 
         <div class="search">
@@ -847,6 +858,7 @@
         <button class="toggle on" id="rollupBtn"><span class="dot"></span>Roll-up</button>
       </div>
       <div class="chips" id="statusChips"></div>
+      </div>
       <div id="pipelineContainer"></div>
     </section>
 
@@ -933,7 +945,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v30 · Dec 2";
+    const APP_VERSION = "v31 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1240,6 +1252,9 @@
       const set = () => document.documentElement.style.setProperty("--app-head-h", h.offsetHeight + "px");
       if (h && window.ResizeObserver) new ResizeObserver(set).observe(h);
       if (h) set();
+      const t = document.getElementById("pipeTools");
+      const setT = () => { if (t.offsetHeight) document.documentElement.style.setProperty("--pipe-tools-h", t.offsetHeight + "px"); };
+      if (t && window.ResizeObserver) new ResizeObserver(setT).observe(t);
     })();
     function renderDashboard() {
       ensurePaymentList();
