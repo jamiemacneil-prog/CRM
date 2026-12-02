@@ -842,6 +842,8 @@
     /* From / To box: sheet's light orange */
     header .date-range, html.theme-jamie header .date-range, html.light header .date-range { background: #fce5cd !important; border-color: #e6b98a !important; color: #000; }
     header .date-range label, header .date-range .dash, header .date-range .sd-text { color: #000 !important; }
+  
+    .lhead > .merged-km { text-align: center; justify-content: center; align-items: center; }
   </style>
 </head>
 <body>
@@ -3304,7 +3306,7 @@ var qrcode = function() {
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v42 · Dec 2";
+    const APP_VERSION = "v43 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -3718,7 +3720,12 @@ var qrcode = function() {
         <div class="center">Contact</div><div class="center">Type</div><div class="center">${esc(funnelLabel)}</div><div class="center">${esc(methodLabel)}</div><div class="center">Product</div>
         ${extrasBefore().map(xh).join("")}
         <div>Notes</div>
-        ${extrasAfter().map(xh).join("")}
+        ${(() => {   // "Bus KM" heading merged across Bus KM + Vehicle (no "Vehicle" heading)
+          const after = extrasAfter(), hasAP = after.some(c => c.col === "AP");
+          return after.map(c => c.col === "AP" && hasAP && after.some(x => x.col === "AG") ? ""
+            : c.col === "AG" && hasAP ? `<div class="x-AG center merged-km" style="grid-column: span 2" title="Bus KM (column AG) · Vehicle (column AP)">${esc(c.header || "Bus KM")}</div>`
+            : xh(c)).join("");
+        })()}
       </div>`;
     }
     function cellSelect(o, field, value, cls, list, label) {
