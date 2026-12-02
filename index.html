@@ -609,6 +609,16 @@
     .banner.err { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
     .banner .btn { margin-top: 10px; height: 40px; }
   
+
+    /* ---------- PIPELINE: single frozen header row ---------- */
+    .ltable.pipe-head {
+      position: sticky; top: var(--app-head-h, 64px); z-index: 20; margin-bottom: 12px;
+      overflow-x: hidden; scrollbar-width: none;
+    }
+    .ltable.pipe-head::-webkit-scrollbar { display: none; }
+    @media (max-width: 700px) { .ltable.pipe-head { display: none; } }
+    .ltable.pipe-head .lhead { border-bottom: 0; }
+    html.theme-jamie .ltable.pipe-head { border-top: 3px solid #000; margin-bottom: 14px; }
     /* ---------- "JAMIE" THEME: looks like the Jamie tab after Sort ---------- */
     html.theme-jamie { --radius: 3px; }
     html.theme-jamie header.app-head { background: #434343; border-bottom: 3px solid #000; color: #fff; }
@@ -807,7 +817,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v18 · Dec 2";
+    const APP_VERSION = "v19 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1431,7 +1441,10 @@
         byKey[key].push(l);
       });
       const searching = $("leadQ").value.trim() !== "";
-      box.innerHTML = datalistsHtml() + groups.map(key => {
+      // One header row for the whole pipeline, stuck under the top bar (like a frozen sheet row)
+      const head = groups.length ? `<div class="ltable pipe-head" style="${tableStyle()}">${tableHead()}</div>` : "";
+      document.documentElement.style.setProperty("--app-head-h", (document.querySelector("header.app-head") || {}).offsetHeight + "px");
+      box.innerHTML = datalistsHtml() + head + groups.map(key => {
         const list = byKey[key];
         const label = SECTION_LABEL[key] || (key.charAt(0) + key.slice(1).toLowerCase());
         const collapsed = state.collapsed.has(label) && !searching;
@@ -1441,7 +1454,7 @@
               <h2>${esc(label)}</h2><span class="count">${list.length}</span><span class="caret">${icon("down", 18)}</span>
             </button>
             <div class="sec-body">
-              <div class="ltable" style="${tableStyle()}">${tableHead()}${list.map(l => oppRow(leadToOpp(l))).join("")}</div>
+              <div class="ltable" style="${tableStyle()}">${list.map(l => oppRow(leadToOpp(l))).join("")}</div>
             </div>
           </div>`;
       }).join("") || `<div class="empty">${searching ? "No matches." : "No rows to show."}</div>`;
@@ -2391,6 +2404,9 @@
         applyTheme(saved.mode, saved.color);
       }
 
+      window.addEventListener("resize", () => {
+        document.documentElement.style.setProperty("--app-head-h", (document.querySelector("header.app-head") || {}).offsetHeight + "px");
+      });
       // Keep every section's table scrolled to the same column, like one sheet
       let syncing = false;
       document.addEventListener("scroll", e => {
