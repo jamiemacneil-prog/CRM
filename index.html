@@ -844,6 +844,8 @@
     header .date-range label, header .date-range .dash, header .date-range .sd-text { color: #000 !important; }
   
     .lhead > .merged-km { text-align: center; justify-content: center; align-items: center; }
+    .lrow .c-x.x-AP .cell-text { width: 100%; padding-left: 2px; padding-right: 2px; text-align: center; }
+    html.theme-jamie .lrow > .c-ext > .c-x.x-AP { padding-left: 3px; padding-right: 3px; }
   </style>
 </head>
 <body>
@@ -3306,7 +3308,7 @@ var qrcode = function() {
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v43 · Dec 2";
+    const APP_VERSION = "v44 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -3693,7 +3695,9 @@ var qrcode = function() {
     /* ---------- column layout (sheet order: … Product, T:AA, Notes, AG, AP) ---------- */
     const EXTRA_WIDTH = { bool: 26, date: 70, time: 84, select: 116, currency: 70, number: 104, text: 132 };   // revenue/comission/paid + install/task dates: 70px
     const COL_WIDTH = { AG: 62, AP: 62 };   // Bus KM: room for a 3-digit number; Vehicle the same
-    const colWidth = c => COL_WIDTH[c.col] || EXTRA_WIDTH[c.kind] || 110;
+    // Vehicle matches what Bus KM shows (in the Jamie theme 12px of Bus KM is the grey gap)
+    const colWidth = c => c.col === "AP" && document.documentElement.classList.contains("theme-jamie") ? 50
+      : COL_WIDTH[c.col] || EXTRA_WIDTH[c.kind] || 110;
     const colNum = letters => String(letters).split("").reduce((a, c) => a * 26 + (c.charCodeAt(0) - 64), 0);
     // T..AA (before Notes = AB): Revenue, Comission, Paid, Install date, Task date, Sta/Inq/Pai.
     // Hidden on the Today screen to keep it compact; Pipeline shows them all.
