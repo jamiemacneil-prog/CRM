@@ -53,7 +53,7 @@
 
     /* ---------- HEADER ---------- */
     header.app-head {
-      position: sticky; top: 0; z-index: 30;
+      position: -webkit-sticky; position: sticky; top: 0; z-index: 30;
       background: rgba(2, 6, 23, 0.92);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
@@ -613,13 +613,17 @@
 
     /* ---------- PIPELINE: single frozen header row ---------- */
     .ltable.pipe-head {
-      position: sticky; top: var(--app-head-h, 64px); z-index: 20; margin-bottom: 12px;
+      margin-bottom: 0;
       overflow-x: hidden; scrollbar-width: none;
     }
     .ltable.pipe-head::-webkit-scrollbar { display: none; }
-    @media (max-width: 700px) { .ltable.pipe-head { display: none; } }
+    /* Frozen header: the outer box sticks (no overflow, which Safari needs); the inner table scrolls sideways */
+    .pipe-head-wrap { position: -webkit-sticky; position: sticky; top: var(--app-head-h, 64px); z-index: 20; margin-bottom: 12px; }
+    .pipe-head-wrap.today-wrap { margin-bottom: 0; }
+    html.theme-jamie .pipe-head-wrap:not(.today-wrap) { margin-bottom: 14px; }
+    @media (max-width: 700px) { .pipe-head-wrap { display: none; } }
     .ltable.pipe-head .lhead { border-bottom: 0; }
-    html.theme-jamie .ltable.pipe-head { border-top: 3px solid #000; margin-bottom: 14px; }
+    html.theme-jamie .ltable.pipe-head { border-top: 3px solid #000; margin-bottom: 0; }
     /* ---------- "JAMIE" THEME: looks like the Jamie tab after Sort ---------- */
     html.theme-jamie { --radius: 3px; }
     html.theme-jamie header.app-head { background: #434343; border-bottom: 3px solid #000; color: #fff; }
@@ -929,7 +933,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v29 · Dec 2";
+    const APP_VERSION = "v30 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1231,6 +1235,12 @@
       state.dashDate = ymd(d);
       loadDashboard();
     }
+    (function watchHeadHeight() {
+      const h = document.querySelector("header.app-head");
+      const set = () => document.documentElement.style.setProperty("--app-head-h", h.offsetHeight + "px");
+      if (h && window.ResizeObserver) new ResizeObserver(set).observe(h);
+      if (h) set();
+    })();
     function renderDashboard() {
       ensurePaymentList();
       document.documentElement.style.setProperty("--app-head-h", (document.querySelector("header.app-head") || {}).offsetHeight + "px");
@@ -1241,7 +1251,7 @@
         const rows = sec.rows || [];
         const isOOT = /out of term/i.test(sec.title);
         const body = rows.length
-          ? `<div class="ltable pipe-head today-head" style="${tableStyle()}">${tableHead(isOOT ? "Age" : "Date", "Funnel", isOOT ? "Rent" : "$ Method")}</div><div class="ltable today-body" style="${tableStyle()}">${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
+          ? `<div class="pipe-head-wrap today-wrap"><div class="ltable pipe-head today-head" style="${tableStyle()}">${tableHead(isOOT ? "Age" : "Date", "Funnel", isOOT ? "Rent" : "$ Method")}</div></div><div class="ltable today-body" style="${tableStyle()}">${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
           : `<div class="empty">${esc(sec.errorMsg || "Nothing here")}</div>`;
         return `<div class="section"><div class="section-head"><h2>${esc(label(sec.title))}</h2><span class="count">${rows.length}</span></div>${body}</div>`;
       }).join("") + datalistsHtml();
@@ -1583,7 +1593,7 @@
       });
       const searching = $("leadQ").value.trim() !== "";
       // One header row for the whole pipeline, stuck under the top bar (like a frozen sheet row)
-      const head = groups.length ? `<div class="ltable pipe-head" style="${tableStyle()}">${tableHead()}</div>` : "";
+      const head = groups.length ? `<div class="pipe-head-wrap"><div class="ltable pipe-head" style="${tableStyle()}">${tableHead()}</div></div>` : "";
       document.documentElement.style.setProperty("--app-head-h", (document.querySelector("header.app-head") || {}).offsetHeight + "px");
       box.innerHTML = datalistsHtml() + head + groups.map(key => {
         const list = byKey[key];
