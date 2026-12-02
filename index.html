@@ -238,6 +238,86 @@
     .act.text svg { color: var(--accent); }
     .act.note svg { color: var(--gold); }
 
+
+    /* ---------- OPPORTUNITY ROWS (sheet-style, left to right) ---------- */
+    .section.collapsed .sec-body { display: none; }
+    .ltable {
+      overflow-x: auto;
+      background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius);
+    }
+    .lhead, .lrow {
+      display: grid;
+      grid-template-columns: minmax(128px, 1.1fr) 86px minmax(140px, 1.3fr) 110px 136px 100px 86px minmax(150px, 1.7fr) 88px;
+      align-items: center; column-gap: 10px; padding: 0 12px;
+    }
+    .lhead {
+      background: var(--bg-deep); border-bottom: 1px solid var(--line);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted);
+      height: 34px;
+    }
+    .lhead .center { text-align: center; }
+    .lrow { position: relative; min-height: 64px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+    .lrow:last-child { border-bottom: 0; }
+    .lrow:nth-child(odd) { background: rgba(2, 6, 23, 0.18); }
+    .lrow:hover { background: var(--card-hi); }
+    .lrow.today { background: rgba(251, 191, 36, 0.06); }
+    .lrow.today::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--gold); }
+    .lrow > div { min-width: 0; }
+    .c-name b { display: block; font-size: 15px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    .c-name small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .c-when b { display: block; font-size: 13.5px; font-weight: 700; }
+    .c-when span { display: block; font-size: 12px; color: var(--muted); }
+    .c-when.is-today b { color: var(--gold); }
+    .c-addr a { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; color: var(--ink-2); text-decoration: none; line-height: 1.3; }
+    .c-addr svg { color: var(--muted); flex: none; margin-top: 1px; }
+    .c-addr a:active span { color: var(--accent); }
+    .c-phone a { font-size: 13.5px; font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .c-contact, .c-tools { display: flex; gap: 6px; justify-content: center; }
+    .c-tools { justify-content: flex-end; }
+    .c-funnel { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .c-prod { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+    .c-prod small { font-size: 11.5px; color: var(--muted); }
+    .c-prod .pill.product { height: auto; min-height: 24px; padding: 3px 8px; line-height: 1.2; }
+    .pill.pay { background: transparent; color: var(--muted); padding: 0 2px; height: 18px; font-weight: 600; }
+    .c-notes .notes { -webkit-line-clamp: 2; padding: 0; background: none; border-radius: 0; font-size: 12.5px; color: var(--ink-2); }
+    .c-notes .notes.open { -webkit-line-clamp: unset; }
+    .dim { color: #475569; }
+    .ibtn {
+      width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--line);
+      background: var(--bg-deep); color: var(--ink-2);
+      display: inline-grid; place-items: center; text-decoration: none; flex: none; padding: 0;
+    }
+    .ibtn:active { transform: scale(0.94); background: var(--card-hi); }
+    .ibtn.call { color: #4ade80; border-color: rgba(74, 222, 128, 0.35); }
+    .ibtn.text { color: var(--accent); border-color: rgba(56, 189, 248, 0.4); }
+    .ibtn.mail { color: #c4b5fd; border-color: rgba(196, 181, 253, 0.35); }
+    .ibtn.note { color: var(--gold); }
+    .ibtn.off { opacity: 0.25; pointer-events: none; }
+
+    /* iPad portrait and smaller: each opportunity becomes a compact block */
+    @media (max-width: 1040px) {
+      .lhead { display: none; }
+      .lrow {
+        grid-template-columns: 1fr auto;
+        grid-template-areas:
+          "name when"
+          "funnel prod"
+          "addr phone"
+          "notes notes"
+          "contact tools";
+        row-gap: 9px; padding: 14px;
+      }
+      .c-name { grid-area: name; } .c-when { grid-area: when; text-align: right; }
+      .c-addr { grid-area: addr; } .c-phone { grid-area: phone; text-align: right; }
+      .c-funnel { grid-area: funnel; flex-direction: row; flex-wrap: wrap; align-items: center; }
+      .c-prod { grid-area: prod; flex-direction: row; align-items: center; justify-content: flex-end; gap: 8px; }
+      .c-notes { grid-area: notes; }
+      .c-contact { grid-area: contact; justify-content: flex-start; }
+      .c-tools { grid-area: tools; }
+      .ibtn { width: 46px; height: 44px; }
+      .c-notes .dim, .c-addr .dim, .c-phone .dim { display: none; }
+    }
+
     /* ---------- TODAY ---------- */
     .day-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
     .day-nav .label { flex: 1; text-align: center; }
@@ -701,46 +781,107 @@
         const rows = sec.rows || [];
         const isOOT = /out of term/i.test(sec.title);
         const body = rows.length
-          ? `<div class="grid">${rows.map(r => dashCard(r, isOOT)).join("")}</div>`
+          ? `<div class="ltable">${tableHead(isOOT ? "Age" : "Time", isOOT ? "Rent" : "Funnel")}${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
           : `<div class="empty">${esc(sec.errorMsg || "Nothing here")}</div>`;
         return `<div class="section"><div class="section-head"><h2>${esc(label(sec.title))}</h2><span class="count">${rows.length}</span></div>${body}</div>`;
       }).join("");
     }
-    function dashCard(r, isOOT) {
+    function dashToOpp(r, isOOT) {
       // Row shape from buildDashboardSections_: [name, date, time|age, phone, email, address, product, notes, rent, link]
       const name = String(r[0] || "");
       const lead = leadByName(name);
-      const phone = String(r[3] || "");
-      const email = String(r[4] || "");
-      const addr = cleanAddr(r[5]);
-      const product = String(r[6] || "");
-      const notes = String(r[7] || "");
-      const whenTop = isOOT ? "" : fmtTime(r[2]);
-      const age = isOOT ? String(r[2] || "").replace(/\n/g, " ") : "";
-      const rent = isOOT && r[8] !== "" && r[8] !== null ? `$${Number(r[8]).toFixed(2)}/mo` : "";
-      const pills = [
-        lead && lead.status ? `<span class="pill ${statusClass(lead.status)}">${esc(lead.status)}</span>` : "",
-        product ? `<span class="pill product">${esc(product)}</span>` : "",
-        rent && rent !== "$NaN/mo" ? `<span class="pill money">${esc(rent)}</span>` : ""
+      const rentNum = Number(r[8]);
+      return {
+        row: lead ? lead.row : 0,
+        name,
+        sub: lead ? [lead.type].filter(Boolean).join("") : "",
+        whenTop: isOOT ? String(r[2] || "").replace(/\n/g, " ") : (fmtTime(r[2]) || "—"),
+        whenSub: "",
+        whenToday: !isOOT,
+        addr: cleanAddr(r[5]),
+        phone: String(r[3] || ""),
+        email: String(r[4] || ""),
+        status: isOOT ? "" : (lead ? lead.status : ""),
+        payment: isOOT ? (r[8] !== "" && r[8] !== null && !isNaN(rentNum) ? `$${rentNum.toFixed(2)}/mo` : "") : (lead ? lead.payment : ""),
+        paymentIsMoney: isOOT,
+        product: String(r[6] || ""),
+        km: "",
+        notes: String(r[7] || ""),
+        today: false,
+        canEdit: false
+      };
+    }
+    function leadToOpp(l) {
+      const today = todayStr();
+      const sec = sectionFor(l);
+      let whenDate = l.date, whenLabel = "";
+      if (sec === "Tasks" && l.taskDate) { whenDate = l.taskDate; whenLabel = "Task"; }
+      if (sec === "Installs" && l.installDate) { whenDate = l.installDate; whenLabel = "Install"; }
+      const time = !whenLabel ? fmtTime(l.timeFraction) : "";
+      return {
+        row: l.row,
+        name: l.name,
+        sub: l.type || "",
+        whenTop: whenDate ? relDay(whenDate) : "—",
+        whenSub: [whenLabel, time].filter(Boolean).join(" · "),
+        whenToday: whenDate === today,
+        addr: cleanAddr(l.addr),
+        phone: l.phone,
+        email: l.email,
+        status: l.status,
+        payment: l.payment,
+        paymentIsMoney: false,
+        product: l.product,
+        km: l.km,
+        notes: l.notes,
+        today: l.date === today || l.taskDate === today || l.installDate === today,
+        canEdit: true
+      };
+    }
+    function tableHead(whenLabel = "Date", funnelLabel = "Funnel") {
+      return `<div class="lhead" aria-hidden="true">
+        <div>Name</div><div>${esc(whenLabel)}</div><div>Address</div><div>Phone</div>
+        <div class="center">Contact</div><div>${esc(funnelLabel)}</div><div>Product</div><div>Notes</div><div></div>
+      </div>`;
+    }
+    function oppRow(o) {
+      const ph = digits(o.phone);
+      const km = o.km !== "" && o.km !== null && o.km !== undefined && !isNaN(Number(o.km)) && Number(o.km) > 0 ? `${Number(o.km).toFixed(1)} km` : "";
+      const callBtn = ph
+        ? `<a class="ibtn call" href="tel:${esc(ph)}" aria-label="Call ${esc(o.name)}" title="Call">${icon("phone", 18)}</a>`
+        : `<span class="ibtn off">${icon("phone", 18)}</span>`;
+      const textBtn = ph
+        ? `<button class="ibtn text" data-act="sms" data-row="${o.row || 0}" data-name="${esc(o.name)}" data-phone="${esc(o.phone)}" aria-label="Text ${esc(o.name)}" title="Text">${icon("text", 18)}</button>`
+        : `<span class="ibtn off">${icon("text", 18)}</span>`;
+      const mailBtn = o.email
+        ? `<a class="ibtn mail" href="mailto:${esc(o.email)}" aria-label="Email ${esc(o.name)}" title="Email ${esc(o.email)}">${icon("mail", 18)}</a>`
+        : `<span class="ibtn off">${icon("mail", 18)}</span>`;
+      const tools = [
+        o.row ? `<button class="ibtn note" data-act="note" data-row="${o.row}" aria-label="Add note" title="Add note">${icon("note", 18)}</button>` : "",
+        o.row && o.canEdit ? `<button class="ibtn" data-act="edit" data-row="${o.row}" aria-label="Edit" title="Edit">${icon("edit", 18)}</button>` : ""
       ].join("");
       return `
-        <article class="card">
-          <div class="card-top">
-            <div class="card-name"><b>${esc(name)}</b>${age ? `<small>${esc(age)}</small>` : ""}</div>
-            ${whenTop ? `<div class="when today"><b>${esc(whenTop)}</b></div>` : ""}
+        <div class="lrow ${o.today ? "today" : ""}">
+          <div class="c-name"><b>${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>
+          <div class="c-when ${o.whenToday ? "is-today" : ""}"><b>${esc(o.whenTop)}</b>${o.whenSub ? `<span>${esc(o.whenSub)}</span>` : ""}</div>
+          <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span>${esc(o.addr)}</span></a>` : `<span class="dim">—</span>`}</div>
+          <div class="c-phone">${o.phone ? `<a href="tel:${esc(ph)}">${esc(o.phone)}</a>` : `<span class="dim">—</span>`}</div>
+          <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
+          <div class="c-funnel">
+            ${o.status ? `<span class="pill ${statusClass(o.status)}">${esc(o.status)}</span>` : ""}
+            ${o.payment ? `<span class="pill ${o.paymentIsMoney ? "money" : "pay"}">${esc(o.payment)}</span>` : ""}
           </div>
-          ${pills ? `<div class="meta">${pills}</div>` : ""}
-          ${addr ? `<a class="addr" href="${esc(mapsUrl(addr))}" target="_blank" rel="noopener">${icon("map", 16)}<span>${esc(addr)}</span></a>` : ""}
-          ${notes ? `<div class="notes" data-expand="1">${esc(notes)}</div>` : ""}
-          ${actionRow({ row: lead ? lead.row : 0, name, phone, email, addr })}
-        </article>`;
+          <div class="c-prod">${o.product ? `<span class="pill product">${esc(o.product)}</span>` : ""}${km ? `<small>${esc(km)}</small>` : ""}</div>
+          <div class="c-notes">${o.notes ? `<div class="notes" data-expand="1">${esc(o.notes)}</div>` : `<span class="dim">—</span>`}</div>
+          <div class="c-tools">${tools}</div>
+        </div>`;
     }
 
     /* ================= PIPELINE ================= */
     async function loadLeads(quiet = false) {
       if (!hasCfg()) { if (!quiet) $("pipelineContainer").innerHTML = noConfigBanner(); return; }
       if (!quiet && !state.leads.length) {
-        $("pipelineContainer").innerHTML = `<div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`;
+        $("pipelineContainer").innerHTML = `<div class="skel"></div>`;
       }
       setBusy(true);
       try {
@@ -810,45 +951,12 @@
             <button class="section-head" data-collapse="${esc(sec)}">
               <h2>${esc(sec)}</h2><span class="count">${list.length}</span><span class="caret">${icon("down", 18)}</span>
             </button>
-            ${list.length ? `<div class="grid">${list.map(leadCard).join("")}</div>` : `<div class="grid"><div class="empty">Nothing in ${esc(sec)}</div></div>`}
+            <div class="sec-body">
+              ${list.length ? `<div class="ltable">${tableHead()}${list.map(l => oppRow(leadToOpp(l))).join("")}</div>` : `<div class="empty">Nothing in ${esc(sec)}</div>`}
+            </div>
           </div>`;
       }).join("") || `<div class="empty">No matches.</div>`;
       updateSub();
-    }
-    function leadCard(l) {
-      const today = todayStr();
-      const isToday = l.date === today || l.taskDate === today || l.installDate === today;
-      const sec = sectionFor(l);
-      let whenDate = l.date, whenLabel = "";
-      if (sec === "Tasks" && l.taskDate) { whenDate = l.taskDate; whenLabel = "Task"; }
-      if (sec === "Installs" && l.installDate) { whenDate = l.installDate; whenLabel = "Install"; }
-      const time = sec === "Appointments" || (!whenLabel && l.timeFraction !== null) ? fmtTime(l.timeFraction) : "";
-      const sub = [l.type, l.payment].filter(Boolean).join(" · ");
-      return `
-        <article class="card ${isToday ? "today" : ""}">
-          <div class="card-top">
-            <div class="card-name"><b>${esc(l.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>
-            ${whenDate ? `<div class="when ${whenDate === today ? "today" : ""}"><b>${esc(relDay(whenDate))}</b>${esc([whenLabel, time].filter(Boolean).join(" · "))}</div>` : ""}
-          </div>
-          <div class="meta">
-            ${l.status ? `<span class="pill ${statusClass(l.status)}">${esc(l.status)}</span>` : ""}
-            ${l.product ? `<span class="pill product">${esc(l.product)}</span>` : ""}
-            ${l.km !== "" && l.km !== null && l.km !== undefined && !isNaN(Number(l.km)) && Number(l.km) > 0 ? `<span class="pill product">${esc(Number(l.km).toFixed(1))} km</span>` : ""}
-          </div>
-          ${l.addr ? `<a class="addr" href="${esc(mapsUrl(cleanAddr(l.addr)))}" target="_blank" rel="noopener">${icon("map", 16)}<span>${esc(cleanAddr(l.addr))}</span></a>` : ""}
-          ${l.notes ? `<div class="notes" data-expand="1">${esc(l.notes)}</div>` : ""}
-          ${actionRow(l, true)}
-        </article>`;
-    }
-    function actionRow(l, withEdit = false) {
-      const ph = digits(l.phone);
-      const a = [];
-      if (ph) a.push(`<a class="act" href="tel:${esc(ph)}">${icon("phone")}Call</a>`);
-      if (ph) a.push(`<button class="act text" data-act="sms" data-row="${l.row || 0}" data-name="${esc(l.name)}" data-phone="${esc(l.phone)}">${icon("text")}Text</button>`);
-      if (l.row) a.push(`<button class="act note" data-act="note" data-row="${l.row}">${icon("note")}Note</button>`);
-      if (withEdit && l.row) a.push(`<button class="act" data-act="edit" data-row="${l.row}">${icon("edit")}Edit</button>`);
-      if (l.email) a.push(`<a class="act" href="mailto:${esc(l.email)}">${icon("mail")}Email</a>`);
-      return a.length ? `<div class="actions">${a.join("")}</div>` : "";
     }
 
     /* ================= ACTION SHEET ================= */
