@@ -708,6 +708,12 @@
     html.theme-jamie:not(.light) #view-today .section-head .count { background: rgba(255, 255, 255, 0.18); color: #fff; }
     html.theme-jamie #view-today .ltable { border-top: 3px solid #000; }
     html.theme-jamie #view-today .section { margin-bottom: 34px; }
+  
+    /* Funnel / $ Method / Product are 70px: tighter dropdowns */
+    .lrow .c-funnel .pick select, .lrow .c-method .pick select, .lrow .c-prod .pick select { padding-left: 4px; padding-right: 13px; font-size: 11.5px; }
+    .lrow .c-funnel .pick::after, .lrow .c-method .pick::after, .lrow .c-prod .pick::after { right: 4px; }
+    html.theme-jamie .lrow > .c-tags > div { padding-left: 3px; padding-right: 3px; }
+    html.theme-jamie .lrow .c-funnel[data-v] .pick select, html.theme-jamie .lrow .c-method[data-v] .pick select { padding: 0 12px 0 2px; }
   </style>
 </head>
 <body>
@@ -868,7 +874,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v22 · Dec 2";
+    const APP_VERSION = "v23 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1243,7 +1249,7 @@
     // AG (Bus KM), AP (Vehicle): hidden on the Today screen too, as is the Edit column
     const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28);
     function tableStyle() {
-      const widths = [170, 94, 190, 152, 116, 108, 108]
+      const widths = [170, 94, 190, 152, 70, 70, 70]   // Name, Date, Address, Contact, Funnel, $ Method, Product
         .concat(extrasBefore().map(colWidth))
         .concat([300])
         .concat(extrasAfter().map(colWidth))
