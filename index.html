@@ -10,7 +10,10 @@
   <meta name="apple-mobile-web-app-title" content="CRM" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#0f172a" id="metaTheme" />
+  <script>
+    try { if (localStorage.getItem("crm_theme") === "light") document.documentElement.classList.add("light"); } catch (e) {}
+  </script>
 
   <style>
     :root {
@@ -340,6 +343,76 @@
     .ltable .note-add:active { background: #fef3c7; }
     .ltable .note-add svg { color: #d97706; }
 
+
+    /* ---------- INLINE DROPDOWNS (Funnel / $ Method / Product) ---------- */
+    .pick { position: relative; display: inline-flex; align-items: center; height: 26px; border-radius: 7px; max-width: 100%; }
+    .pick select {
+      -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: inherit;
+      font: inherit; font-size: 12px; font-weight: 700; height: 26px; padding: 0 20px 0 9px;
+      cursor: pointer; max-width: 100%; text-overflow: ellipsis;
+    }
+    .pick::after {
+      content: ""; position: absolute; right: 8px; top: 50%; width: 5px; height: 5px;
+      border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+      transform: translateY(-70%) rotate(45deg); pointer-events: none; opacity: 0.7;
+    }
+    .pick select:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 7px; }
+    .pick select:disabled { opacity: 0.5; }
+    .pick select option { color: #0f172a; background: #fff; }
+    .ltable .pick:not([class*="s-"]) { background: #e2e8f0; color: #1e293b; }
+    .ltable .pick.product { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    .ltable .pick.pay { background: #fff; border: 1px dashed #cbd5e1; color: #475569; height: 24px; }
+    .ltable .pick.pay select { font-weight: 600; height: 22px; }
+    .c-prod .pick { max-width: 100%; }
+
+    /* ---------- FROM / TO DATES (like Jamie!C2:C3) ---------- */
+    .date-range {
+      display: flex; align-items: center; gap: 4px; height: 44px; padding: 0 4px 0 10px;
+      border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+    }
+    .date-range.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
+    .date-range label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .date-range input { height: 34px; border: 0; background: transparent; font-size: 14px; color: var(--ink); color-scheme: dark; width: 132px; outline: none; }
+    .date-range .dash { color: var(--muted); padding: 0 2px; }
+    .x-mini { width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; visibility: hidden; }
+    .date-range.on .x-mini { visibility: visible; }
+    .x-mini:active { background: var(--card-hi); }
+    @media (max-width: 560px) {
+      .date-range { flex: 1 1 100%; }
+      .date-range input { width: auto; flex: 1; min-width: 0; }
+    }
+
+    /* ---------- APPEARANCE PICKER ---------- */
+    .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 12px; padding: 3px; background: var(--bg-deep); }
+    .seg button { height: 40px; padding: 0 18px; border: 0; border-radius: 9px; background: transparent; color: var(--ink-2); font-weight: 700; display: inline-flex; align-items: center; gap: 8px; }
+    .seg button.active { background: var(--accent-strong); color: #04121f; }
+
+    /* ---------- LIGHT THEME ---------- */
+    html.light {
+      --bg: #eef2f7; --bg-deep: #ffffff; --card: #ffffff; --card-hi: #f1f5f9;
+      --line: #d6dee8; --line-soft: #e2e8f0;
+      --ink: #0f172a; --ink-2: #334155; --muted: #64748b;
+      --accent: #0284c7; --accent-strong: #0284c7; --accent-tint: rgba(2, 132, 199, 0.12);
+      --gold: #b45309;
+    }
+    html.light header.app-head { background: rgba(255, 255, 255, 0.92); border-bottom-color: var(--line); }
+    html.light .head-btn.primary, html.light .btn.primary, html.light .chip.active, html.light .seg button.active { color: #fff; }
+    html.light .toggle.on .dot::after { border-color: #fff; }
+    html.light .backdrop { background: rgba(15, 23, 42, 0.35); }
+    html.light dialog.sheet::backdrop { background: rgba(15, 23, 42, 0.35); }
+    html.light dialog.sheet { box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25); }
+    html.light .stat, html.light .panel, html.light .search input, html.light .date-range, html.light .toggle { box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05); }
+    html.light .field input[type="date"], html.light .field input[type="time"], html.light .date-range input { color-scheme: light; }
+    html.light .toast { background: #0f172a; color: #fff; }
+    html.light .ltable { background: #fff; border-color: #d6dee8; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06); }
+    html.light .ltable .lhead { background: #e9eef5; color: #475569; border-bottom-color: #d6dee8; }
+    html.light .ltable .lrow { background: #fff; }
+    html.light .ltable .lrow:nth-child(odd) { background: #f8fafc; }
+    html.light .ltable .lrow:hover { background: #f0f6fc; }
+    html.light .ltable .lrow.today { background: #fffbeb; }
+    html.light .section-head h2 { color: #334155; }
+    html.light .dim { color: #cbd5e1; }
+
     /* iPad portrait and smaller: each opportunity becomes a compact block */
     @media (max-width: 1040px) {
       .lhead { display: none; }
@@ -476,6 +549,7 @@
       <div class="side-label">Tools</div>
       <button class="side-item" data-tool="sync"><i data-icon="sync"></i>Master Sync</button>
       <button class="side-item" data-tool="mileage"><i data-icon="car"></i>Calculate KMs</button>
+      <button class="side-item" id="themeToggle"><i data-icon="moon"></i><span id="themeToggleLabel">Light theme</span></button>
       <button class="side-item" data-tab="settings"><i data-icon="gear"></i>Settings</button>
     </div>
     <div class="side-foot" id="sideFoot">Not connected</div>
@@ -500,6 +574,12 @@
     <!-- ========== PIPELINE ========== -->
     <section class="view" id="view-pipeline">
       <div class="toolbar">
+        <div class="date-range" id="dateRange" title="Show rows with an appointment date between these dates (same as C2:C3 on the Jamie tab)">
+          <label for="dFrom">From</label><input type="date" id="dFrom" />
+          <span class="dash">–</span>
+          <label for="dTo">To</label><input type="date" id="dTo" />
+          <button class="x-mini" id="dClear" aria-label="Clear dates" title="Clear dates"></button>
+        </div>
         <div class="search">
           <i data-icon="search"></i>
           <input type="search" id="leadQ" placeholder="Search name, phone, city, product, notes" autocomplete="off" />
@@ -528,6 +608,7 @@
           <div class="field"><label for="fFunnel">Funnel</label><select id="fFunnel"></select></div>
           <div class="field"><label for="fProd">Product</label><select id="fProd"></select></div>
         </div>
+        <div class="field"><label for="fPay">$ Method</label><select id="fPay"></select></div>
         <div class="field"><label for="fNotes">Notes</label><textarea id="fNotes"></textarea></div>
         <div class="btn-row">
           <button type="submit" class="btn primary" id="saveNextBtn" data-close="0">Save &amp; add next</button>
@@ -538,6 +619,13 @@
 
     <!-- ========== SETTINGS ========== -->
     <section class="view" id="view-settings">
+      <div class="panel" style="margin-bottom:14px;">
+        <h3>Appearance</h3>
+        <div class="seg" id="themeSeg">
+          <button type="button" data-theme="dark">Dark</button>
+          <button type="button" data-theme="light">Light</button>
+        </div>
+      </div>
       <div class="panel">
         <h3>Connection</h3>
         <p class="hint">Stored only on this device. Enter it once per iPad, phone or computer.</p>
@@ -579,8 +667,17 @@
     const STORE_LEADS = "lghc_crm_leads_cache";
     const STORE_COLLAPSED = "lghc_crm_collapsed";
 
-    const FUNNELS = ["Appt", "Phone Appt", "Lead", "Hot", "Quoted", "CGI", "Term Check", "Sold", "Awaiting Rebate", "Installed", "Dead"];
-    const PRODUCTS = ["WS", "System", "Furnace", "Boiler", "A/C", "Heat Pump", "Ductless", "Tankless", "WH", "Humidifier", "Filter", "Generator", "RO"];
+    // Fallback lists, replaced by the sheet's own dropdown lists as soon as the server sends them
+    const DEFAULT_OPTIONS = {
+      status: ["Appt", "Phone Appt", "Priority", "Quoted", "Hot", "Task", "Future Follow Up", "Warm", "Lead", "CGI", "Term Check", "Sold", "Awaiting Rebate", "Installed", "Dead"],
+      payment: ["Finance", "Cash", "Rent", "Greener Homes", "Awaiting Rebate"],
+      product: ["WS", "System", "Furnace", "Boiler", "A/C", "Heat Pump", "Ductless", "Tankless", "WH", "Humidifier", "Filter", "Generator", "RO"],
+      type: ["Web", "Inbound", "Outbound", "Carry Over", "Tech", "Self Gen", "To Do", "Call Out"]
+    };
+    const STORE_OPTIONS = "lghc_crm_options";
+    const STORE_RANGE = "lghc_crm_date_range";
+    const STORE_THEME = "crm_theme";
+    const FIELD_LABEL = { status: "Funnel", payment: "$ Method", product: "Product", type: "Type" };
     const ROLLUP_HIDDEN = new Set(["bogus", "canceled opp.", "canceled order", "cold", "credit decline", "dead", "paid", "returned", "return", "appt. canceled", "supplies"]);
     const SECTION_LABEL = { "WORKING": "Working", "APPOINTMENTS": "Appointments", "3 DAY FOLLOW UP": "3 Day Follow Up", "TASKS": "Tasks", "INSTALLS": "Installs", "ADD OPPORTUNITY": "Add Opportunity", "": "Other" };
     const TAB_TITLES = { today: "Today", pipeline: "Pipeline", add: "Add Lead", settings: "Settings" };
@@ -599,6 +696,7 @@
       sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8"/><path d="M18 2v4h-4M6 22v-4h4"/>',
       car: '<path d="M5 17h14M6 17v2M18 17v2M3 13l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v4H3z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/>',
       gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+      moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
       search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
       refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>',
       left: '<path d="m15 18-6-6 6-6"/>',
@@ -733,8 +831,14 @@
       status: "all",
       dashDate: todayStr(),
       dash: null,
-      collapsed: new Set(JSON.parse(store.get(STORE_COLLAPSED, "[]") || "[]"))
+      collapsed: new Set(JSON.parse(store.get(STORE_COLLAPSED, "[]") || "[]")),
+      options: {},
+      from: "",
+      to: ""
     };
+    try { state.options = JSON.parse(store.get(STORE_OPTIONS, "{}")) || {}; } catch (_) { state.options = {}; }
+    try { const r = JSON.parse(store.get(STORE_RANGE, "{}")) || {}; state.from = r.from || ""; state.to = r.to || ""; } catch (_) {}
+    const opts = key => (state.options[key] && state.options[key].length ? state.options[key] : DEFAULT_OPTIONS[key]);
     try {
       const cached = JSON.parse(store.get(STORE_LEADS, "null"));
       if (cached && Array.isArray(cached.leads)) state.leads = cached.leads;
@@ -768,7 +872,10 @@
     }
     function updateSub() {
       let sub = "CRM";
-      if (state.tab === "pipeline") sub = `${visibleLeads().length} ${state.rollup ? "active" : "total"} rows`;
+      if (state.tab === "pipeline") {
+        sub = `${visibleLeads().length} ${state.rollup ? "active" : "total"} rows`;
+        if (state.from || state.to) sub += ` · ${state.from ? fmtDay(state.from) : "…"} – ${state.to ? fmtDay(state.to) : "…"}`;
+      }
       if (state.tab === "today") sub = fmtDay(state.dashDate, true);
       $("headSub").textContent = sub;
     }
@@ -889,6 +996,41 @@
         <div class="center">Contact</div><div>${esc(funnelLabel)}</div><div>Product</div><div>Notes</div><div class="center">Edit</div>
       </div>`;
     }
+    function cellSelect(o, field, value, cls) {
+      const v = String(value || "");
+      if (!o.row || !o.canEdit) {
+        return v ? `<span class="pill ${cls}">${esc(v)}</span>` : "";
+      }
+      const list = opts(field);
+      const all = v && !list.some(x => x.toLowerCase() === v.toLowerCase()) ? [v, ...list] : list;
+      return `<span class="pick ${cls}"><select class="cell-select" data-field="${field}" data-row="${o.row}" aria-label="${esc(FIELD_LABEL[field])} for ${esc(o.name)}">
+        <option value="">${field === "payment" ? "$ —" : "—"}</option>
+        ${all.map(x => `<option${x.toLowerCase() === v.toLowerCase() ? " selected" : ""}>${esc(x)}</option>`).join("")}
+      </select></span>`;
+    }
+    async function onCellChange(sel) {
+      const row = Number(sel.dataset.row);
+      const field = sel.dataset.field;
+      const value = sel.value;
+      const lead = leadByRow(row);
+      const prev = lead ? String(lead[field] || "") : "";
+      sel.disabled = true;
+      try {
+        await apiPost({ action: "updateLead", row, patch: { [field]: value } });
+        if (lead) lead[field] = value;
+        if (field === "status") {
+          sel.parentElement.className = "pick " + statusClass(value);
+          renderChips();
+        }
+        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+        toast(`${FIELD_LABEL[field]} saved: ${value || "blank"}`);
+      } catch (e) {
+        sel.value = prev;
+        toast(e.message === "NO_CONFIG" ? "Connect in Settings first" : "Not saved: " + e.message, true, 6000);
+      } finally {
+        sel.disabled = false;
+      }
+    }
     function oppRow(o) {
       const ph = digits(o.phone);
       const km = o.km !== "" && o.km !== null && o.km !== undefined && !isNaN(Number(o.km)) && Number(o.km) > 0 ? `${Number(o.km).toFixed(1)} km` : "";
@@ -915,10 +1057,12 @@
           <div class="c-phone">${o.phone ? `<a href="tel:${esc(ph)}">${esc(o.phone)}</a>` : `<span class="dim">—</span>`}</div>
           <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
           <div class="c-funnel">
-            ${o.status ? `<span class="pill ${statusClass(o.status)}">${esc(o.status)}</span>` : ""}
-            ${o.payment ? `<span class="pill ${o.paymentIsMoney ? "money" : "pay"}">${esc(o.payment)}</span>` : ""}
+            ${cellSelect(o, "status", o.status, statusClass(o.status))}
+            ${o.paymentIsMoney
+              ? (o.payment ? `<span class="pill money">${esc(o.payment)}</span>` : "")
+              : cellSelect(o, "payment", o.payment, "pay")}
           </div>
-          <div class="c-prod">${o.product ? `<span class="pill product">${esc(o.product)}</span>` : ""}${km ? `<small>${esc(km)}</small>` : ""}</div>
+          <div class="c-prod">${cellSelect(o, "product", o.product, "product")}${km ? `<small>${esc(km)}</small>` : ""}</div>
           <div class="c-notes">
             ${o.notes ? `<div class="notes" data-expand="1">${esc(o.notes)}</div>` : ""}
             ${noteBtn}
@@ -940,6 +1084,7 @@
         if (wantRollup !== state.rollup) return;
         state.leads = data.leads || [];
         state.leadsLoaded = true;
+        if (data.options) { state.options = data.options; store.set(STORE_OPTIONS, JSON.stringify(data.options)); }
         if (wantRollup) store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
         if (state.tab === "pipeline") renderPipeline();
         if (state.tab === "today" && state.dash) renderDashboard();
@@ -955,7 +1100,13 @@
     function visibleLeads() {
       const q = $("leadQ").value.trim().toLowerCase();
       const st = state.status;
+      const from = state.from, to = state.to;
       return state.leads.filter(l => {
+        if (from || to) {
+          if (!l.date) return false;
+          if (from && l.date < from) return false;
+          if (to && l.date > to) return false;
+        }
         const s = String(l.status || "").trim().toLowerCase();
         if (state.rollup && st === "all" && ROLLUP_HIDDEN.has(s)) return false;
         if (st !== "all" && s !== st) return false;
@@ -968,9 +1119,10 @@
     function renderChips() {
       const counts = {};
       state.leads.forEach(l => { const s = String(l.status || "").trim(); if (s) counts[s.toLowerCase()] = (counts[s.toLowerCase()] || 0) + 1; });
-      const list = ["all", ...FUNNELS.map(f => f.toLowerCase())];
+      const funnels = opts("status");
+      const list = ["all", ...funnels.map(f => f.toLowerCase())];
       $("statusChips").innerHTML = list.map(s => {
-        const label = s === "all" ? "All" : FUNNELS.find(f => f.toLowerCase() === s);
+        const label = s === "all" ? "All" : funnels.find(f => f.toLowerCase() === s);
         const n = s === "all" ? "" : (counts[s] ? ` · ${counts[s]}` : "");
         return `<button class="chip ${state.status === s ? "active" : ""}" data-status="${esc(s)}">${esc(label)}${n}</button>`;
       }).join("");
@@ -1078,8 +1230,12 @@
         body: `
           <div class="field"><label for="edName">Name</label><input id="edName" value="${esc(l.name)}" /></div>
           <div class="row2">
-            <div class="field"><label for="edStatus">Funnel</label><select id="edStatus">${optionList(FUNNELS, l.status)}</select></div>
-            <div class="field"><label for="edProduct">Product</label><select id="edProduct"><option value=""></option>${optionList(PRODUCTS, l.product)}</select></div>
+            <div class="field"><label for="edStatus">Funnel</label><select id="edStatus">${optionList(opts("status"), l.status)}</select></div>
+            <div class="field"><label for="edProduct">Product</label><select id="edProduct"><option value=""></option>${optionList(opts("product"), l.product)}</select></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="edPay">$ Method</label><select id="edPay"><option value=""></option>${optionList(opts("payment"), l.payment)}</select></div>
+            <div class="field"><label for="edType">Type</label><select id="edType"><option value=""></option>${optionList(opts("type"), l.type)}</select></div>
           </div>
           <div class="row2">
             <div class="field"><label for="edDate">Appt date</label><input type="date" id="edDate" value="${esc(l.date)}" /></div>
@@ -1093,11 +1249,13 @@
         onSubmit: async () => {
           const next = {
             name: $("edName").value.trim(), status: $("edStatus").value, product: $("edProduct").value,
+            payment: $("edPay").value, type: $("edType").value,
             date: $("edDate").value, time: $("edTime").value, phone: $("edPhone").value.trim(),
             email: $("edEmail").value.trim(), addr: $("edAddr").value.trim()
           };
           const before = {
-            name: l.name, status: l.status, product: l.product, date: l.date, time: fracToInput(l.timeFraction),
+            name: l.name, status: l.status, product: l.product, payment: l.payment, type: l.type,
+            date: l.date, time: fracToInput(l.timeFraction),
             phone: l.phone, email: l.email, addr: cleanAddr(l.addr)
           };
           const patch = {};
@@ -1127,8 +1285,9 @@
     function resetLeadForm() {
       $("leadForm").reset();
       $("fDate").value = todayStr();
-      $("fFunnel").innerHTML = optionList(FUNNELS, "Appt");
-      $("fProd").innerHTML = optionList(PRODUCTS, "WS");
+      $("fFunnel").innerHTML = optionList(opts("status"), "Appt");
+      $("fProd").innerHTML = `<option value=""></option>` + optionList(opts("product"), "");
+      $("fPay").innerHTML = `<option value=""></option>` + optionList(opts("payment"), "");
     }
     let saveClose = false;
     async function submitLead(ev) {
@@ -1146,7 +1305,7 @@
           lead: {
             name, rawDate: $("fDate").value, time: $("fTime").value,
             phone: $("fPhone").value.trim(), email: $("fEmail").value.trim(), addr: $("fAddr").value.trim(),
-            funnel: $("fFunnel").value, prod: $("fProd").value, type: "Web",
+            funnel: $("fFunnel").value, prod: $("fProd").value, payment: $("fPay").value, type: "Web",
             notes: notes ? `${stamp} - ${notes}` : "",
             closeAction: saveClose
           }
@@ -1208,6 +1367,27 @@
     function hydrateIcons(root = document) {
       root.querySelectorAll("i[data-icon]").forEach(el => { el.outerHTML = icon(el.dataset.icon, 22); });
     }
+    function applyTheme(theme) {
+      const light = theme === "light";
+      document.documentElement.classList.toggle("light", light);
+      store.set(STORE_THEME, light ? "light" : "dark");
+      $("metaTheme").setAttribute("content", light ? "#ffffff" : "#0f172a");
+      $("themeToggleLabel").textContent = light ? "Dark theme" : "Light theme";
+      document.querySelectorAll("#themeSeg [data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === (light ? "light" : "dark")));
+    }
+    function applyRange() {
+      $("dFrom").value = state.from;
+      $("dTo").value = state.to;
+      $("dateRange").classList.toggle("on", Boolean(state.from || state.to));
+      store.set(STORE_RANGE, JSON.stringify({ from: state.from, to: state.to }));
+    }
+    function setRange(from, to) {
+      state.from = from || "";
+      state.to = to || "";
+      if (state.from && state.to && state.from > state.to) { const t = state.from; state.from = state.to; state.to = t; }
+      applyRange();
+      renderPipeline();
+    }
     function init() {
       $("logoMark").innerHTML = icon("logo", 30);
       $("logoMark2").innerHTML = icon("logo", 30);
@@ -1216,6 +1396,7 @@
       $("dayPrev").innerHTML = icon("left", 18);
       $("dayNext").innerHTML = icon("right", 18);
       $("sheetX").innerHTML = icon("x", 18);
+      $("dClear").innerHTML = icon("x", 16);
       hydrateIcons();
 
       $("menuBtn").addEventListener("click", () => openMenu(!$("sideMenu").classList.contains("open")));
@@ -1292,6 +1473,25 @@
       });
       $("sheetCancel").addEventListener("click", closeSheet);
       $("sheetX").addEventListener("click", closeSheet);
+
+      // From / To dates
+      $("dFrom").addEventListener("change", e => setRange(e.target.value, state.to));
+      $("dTo").addEventListener("change", e => setRange(state.from, e.target.value));
+      $("dClear").addEventListener("click", () => setRange("", ""));
+      applyRange();
+
+      // Theme
+      $("themeToggle").addEventListener("click", () => {
+        applyTheme(document.documentElement.classList.contains("light") ? "dark" : "light");
+      });
+      document.querySelectorAll("#themeSeg [data-theme]").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.theme)));
+      applyTheme(store.get(STORE_THEME, "dark"));
+
+      // Inline Funnel / $ Method / Product dropdowns
+      document.addEventListener("change", e => {
+        const sel = e.target.closest && e.target.closest("select.cell-select");
+        if (sel) onCellChange(sel);
+      });
 
       $("leadForm").addEventListener("submit", submitLead);
       $("saveNextBtn").addEventListener("click", () => { saveClose = false; });
