@@ -3308,7 +3308,7 @@ var qrcode = function() {
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v44 · Dec 2";
+    const APP_VERSION = "v45 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -3954,7 +3954,9 @@ var qrcode = function() {
       const extra = new Map();
       state.leads.forEach(l => { const s = String(l.status || "").trim(); if (s && !known.has(s.toLowerCase()) && !extra.has(s.toLowerCase())) extra.set(s.toLowerCase(), s); });
       funnels.push(...[...extra.values()].sort((a, b) => a.localeCompare(b)));
-      const list = ["all", ...funnels.map(f => f.toLowerCase())];
+      // Buttons not wanted on the Pipeline screen (dash-only placeholders too)
+      const NO_CHIP = new Set(["credit decline", "dead", "bogus", "supplies", "canceled order", "returned", "priority"]);
+      const list = ["all", ...funnels.map(f => f.toLowerCase()).filter(f => !NO_CHIP.has(f) && !/^[-–—\s]+$/.test(f))];
       $("statusChips").innerHTML = list.map(s => {
         const label = s === "all" ? "All" : funnels.find(f => f.toLowerCase() === s);
         const n = s === "all" ? "" : (counts[s] ? ` · ${counts[s]}` : "");
