@@ -768,7 +768,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v14 · Dec 2";
+    const APP_VERSION = "v15 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1132,7 +1132,9 @@
     /* ---------- column layout (sheet order: … Product, T:AA, Notes, AG, AP) ---------- */
     const EXTRA_WIDTH = { bool: 26, date: 108, time: 84, select: 116, currency: 104, number: 84, text: 132 };
     const colNum = letters => String(letters).split("").reduce((a, c) => a * 26 + (c.charCodeAt(0) - 64), 0);
-    const extrasBefore = () => state.columns.filter(c => colNum(c.col) < 28);   // T..AA (before Notes = AB)
+    // T..AA (before Notes = AB): Revenue, Comission, Paid, Install date, Task date, Sta/Inq/Pai.
+    // Hidden on the Today screen to keep it compact; Pipeline shows them all.
+    const extrasBefore = () => state.tab === "today" ? [] : state.columns.filter(c => colNum(c.col) < 28);
     const extrasAfter = () => state.columns.filter(c => colNum(c.col) > 28);    // AG, AP
     function tableStyle() {
       const widths = [170, 94, 190, 152, 116, 108, 108]
