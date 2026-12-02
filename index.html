@@ -846,6 +846,12 @@
     .lhead > .merged-km { text-align: center; justify-content: center; align-items: center; }
     .lrow .c-x.x-AP .cell-text { width: 100%; padding-left: 2px; padding-right: 2px; text-align: center; }
     html.theme-jamie .lrow > .c-ext > .c-x.x-AP { padding-left: 3px; padding-right: 3px; }
+  
+    /* Product filter dropdown next to Roll-up */
+    .prod-filter { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 32px; max-width: 220px;
+      background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+      background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+    .prod-filter.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--ink); }
   </style>
 </head>
 <body>
@@ -918,6 +924,7 @@
           <i data-icon="search"></i>
           <input type="search" id="leadQ" placeholder="Search name, phone, city, product, notes" autocomplete="off" />
         </div>
+        <select class="toggle prod-filter" id="productFilter" aria-label="Filter by product" title="Filter by product"><option value="">All products</option></select>
         <button class="toggle on" id="rollupBtn"><span class="dot"></span>Roll-up</button>
       </div>
       <div class="chips" id="statusChips"></div>
@@ -3308,7 +3315,7 @@ var qrcode = function() {
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v45 · Dec 2";
+    const APP_VERSION = "v46 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -3496,6 +3503,7 @@ var qrcode = function() {
       leadsLoaded: false,
       rollup: true,
       status: "all",
+      product: store.get("lghc_crm_product_filter") || "",
       dashDate: todayStr(),
       dash: null,
       collapsed: new Set(JSON.parse(store.get(STORE_COLLAPSED, "[]") || "[]")),
@@ -3928,27 +3936,31 @@ var qrcode = function() {
         setBusy(false);
       }
     }
-    function visibleLeads() {
+    // Date range, search box and Product filter (everything except the status buttons)
+    function baseMatch(l) {
       const q = $("leadQ").value.trim().toLowerCase();
-      const st = state.status;
       const from = state.from, to = state.to;
-      const ranged = Boolean(from && to);   // Jamie!C2:C3 only filters when both dates are set
+      if (from && to && (!l.date || l.date < from || l.date > to)) return false;   // Jamie!C2:C3 only filters when both dates are set
+      if (state.product && String(l.product || "").trim().toLowerCase() !== state.product) return false;
+      if (!q) return true;
+      const qDigits = digits(q);
+      const hay = `${l.name} ${l.status} ${l.phone} ${l.email} ${l.addr} ${l.product} ${l.notes}`.toLowerCase();
+      return hay.includes(q) || (qDigits.length >= 3 && digits(l.phone).includes(qDigits));
+    }
+    function visibleLeads() {
+      const st = state.status;
       return state.leads.filter(l => {
-        if (ranged) {
-          if (!l.date || l.date < from || l.date > to) return false;
-        }
+        if (!baseMatch(l)) return false;
         const s = String(l.status || "").trim().toLowerCase();
         if (state.rollup && st === "all" && ROLLUP_HIDDEN.has(s)) return false;
         if (st !== "all" && s !== st) return false;
-        if (!q) return true;
-        const qDigits = digits(q);
-        const hay = `${l.name} ${l.status} ${l.phone} ${l.email} ${l.addr} ${l.product} ${l.notes}`.toLowerCase();
-        return hay.includes(q) || (qDigits.length >= 3 && digits(l.phone).includes(qDigits));
+        return true;
       });
     }
     function renderChips() {
+      renderProductFilter();
       const counts = {};
-      state.leads.forEach(l => { const s = String(l.status || "").trim(); if (s) counts[s.toLowerCase()] = (counts[s.toLowerCase()] || 0) + 1; });
+      state.leads.filter(baseMatch).forEach(l => { const s = String(l.status || "").trim(); if (s) counts[s.toLowerCase()] = (counts[s.toLowerCase()] || 0) + 1; });
       const funnels = opts("status").slice();
       const known = new Set(funnels.map(f => f.toLowerCase()));
       const extra = new Map();
@@ -3956,12 +3968,24 @@ var qrcode = function() {
       funnels.push(...[...extra.values()].sort((a, b) => a.localeCompare(b)));
       // Buttons not wanted on the Pipeline screen (dash-only placeholders too)
       const NO_CHIP = new Set(["credit decline", "dead", "bogus", "supplies", "canceled order", "returned", "priority"]);
-      const list = ["all", ...funnels.map(f => f.toLowerCase()).filter(f => !NO_CHIP.has(f) && !/^[-–—\s]+$/.test(f))];
+      const list = ["all", ...funnels.map(f => f.toLowerCase()).filter(f => !NO_CHIP.has(f) && !/^[-–—\s]+$/.test(f) && (counts[f] || state.status === f))];   // no empty buttons
       $("statusChips").innerHTML = list.map(s => {
         const label = s === "all" ? "All" : funnels.find(f => f.toLowerCase() === s);
         const n = s === "all" ? "" : (counts[s] ? ` · ${counts[s]}` : "");
         return `<button class="chip ${state.status === s ? "active" : ""}" data-status="${esc(s)}">${esc(label)}${n}</button>`;
       }).join("");
+    }
+    // Product filter: every product customers have
+    function renderProductFilter() {
+      const sel = $("productFilter");
+      if (!sel) return;
+      const seen = new Map();
+      state.leads.forEach(l => { const p = String(l.product || "").trim(); if (p && !seen.has(p.toLowerCase())) seen.set(p.toLowerCase(), p); });
+      const list = [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+      const html = `<option value="">All products</option>` + list.map(([k, v]) => `<option value="${esc(k)}"${state.product === k ? " selected" : ""}>${esc(v)}</option>`).join("");
+      if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
+      sel.value = state.product || "";
+      sel.classList.toggle("on", Boolean(state.product));
     }
     function renderPipeline() {
       renderChips();
@@ -4867,6 +4891,11 @@ var qrcode = function() {
 
       let qTimer;
       $("leadQ").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(renderPipeline, 120); });
+      $("productFilter").addEventListener("change", e => {
+        state.product = e.target.value;
+        store.set("lghc_crm_product_filter", state.product);
+        renderPipeline();
+      });
       $("rollupBtn").addEventListener("click", () => {
         state.rollup = !state.rollup;
         $("rollupBtn").classList.toggle("on", state.rollup);
