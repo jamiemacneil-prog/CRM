@@ -847,11 +847,17 @@
     .lrow .c-x.x-AP .cell-text { width: 100%; padding-left: 2px; padding-right: 2px; text-align: center; }
     html.theme-jamie .lrow > .c-ext > .c-x.x-AP { padding-left: 3px; padding-right: 3px; }
   
-    /* Product filter dropdown next to Roll-up */
-    .prod-filter { -webkit-appearance: none; appearance: none; cursor: pointer; padding-right: 32px; max-width: 220px;
-      background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
-      background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
-    .prod-filter.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); color: var(--ink); }
+    /* Product heading = filter (click "Product" to choose) */
+    .lhead > .th-filter { position: relative; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; cursor: pointer; }
+    .lhead .head-filter {
+      -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: inherit; font: inherit;
+      font-weight: inherit; text-align: center; text-align-last: center; cursor: pointer; width: 100%; padding: 0 0 0 0; outline: none;
+      text-decoration: underline dotted; text-underline-offset: 3px;
+    }
+    .lhead .head-filter option { color: #000; background: #fff; text-decoration: none; }
+    .lhead .th-funnel { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid currentColor; opacity: 0.8; pointer-events: none; }
+    .lhead > .th-filter.on { background: #fce5cd !important; color: #000 !important; }
+    .lhead > .th-filter.on .head-filter { font-weight: 800; text-decoration: none; }
   </style>
 </head>
 <body>
@@ -924,7 +930,6 @@
           <i data-icon="search"></i>
           <input type="search" id="leadQ" placeholder="Search name, phone, city, product, notes" autocomplete="off" />
         </div>
-        <select class="toggle prod-filter" id="productFilter" aria-label="Filter by product" title="Filter by product"><option value="">All products</option></select>
         <button class="toggle on" id="rollupBtn"><span class="dot"></span>Roll-up</button>
       </div>
       <div class="chips" id="statusChips"></div>
@@ -3315,7 +3320,7 @@ var qrcode = function() {
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v46 · Dec 2";
+    const APP_VERSION = "v47 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -3727,9 +3732,9 @@ var qrcode = function() {
       const xh = c => c.kind === "bool"
         ? `<div class="center hb x-${esc(c.col)}" title="${esc(c.header || c.col)} (column ${esc(c.col)})"><span class="hb-short">${esc(String(c.header || c.col).slice(0, 3))}</span><span class="hb-full">${esc(c.header || c.col)}</span></div>`
         : `<div class="x-${esc(c.col)}${CENTER_COLS.has(c.col) ? " center" : ""}" title="Column ${esc(c.col)}">${esc(c.header || c.col)}</div>`;
-      return `<div class="lhead" aria-hidden="true">
+      return `<div class="lhead">
         <div>Name</div><div class="center">${esc(whenLabel)}</div><div class="center">Address</div>
-        <div class="center">Contact</div><div class="center">Type</div><div class="center">${esc(funnelLabel)}</div><div class="center">${esc(methodLabel)}</div><div class="center">Product</div>
+        <div class="center">Contact</div><div class="center">Type</div><div class="center">${esc(funnelLabel)}</div><div class="center">${esc(methodLabel)}</div>${onToday() ? `<div class="center">Product</div>` : productHeadFilter()}
         ${extrasBefore().map(xh).join("")}
         <div>Notes</div>
         ${(() => {   // "Bus KM" heading merged across Bus KM + Vehicle (no "Vehicle" heading)
@@ -3958,7 +3963,6 @@ var qrcode = function() {
       });
     }
     function renderChips() {
-      renderProductFilter();
       const counts = {};
       state.leads.filter(baseMatch).forEach(l => { const s = String(l.status || "").trim(); if (s) counts[s.toLowerCase()] = (counts[s.toLowerCase()] || 0) + 1; });
       const funnels = opts("status").slice();
@@ -3975,17 +3979,20 @@ var qrcode = function() {
         return `<button class="chip ${state.status === s ? "active" : ""}" data-status="${esc(s)}">${esc(label)}${n}</button>`;
       }).join("");
     }
-    // Product filter: every product customers have
-    function renderProductFilter() {
-      const sel = $("productFilter");
-      if (!sel) return;
+    // Product filter in the Product heading: every product customers have
+    function productHeadFilter() {
       const seen = new Map();
       state.leads.forEach(l => { const p = String(l.product || "").trim(); if (p && !seen.has(p.toLowerCase())) seen.set(p.toLowerCase(), p); });
+      if (state.product && !seen.has(state.product)) seen.set(state.product, state.product);
       const list = [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-      const html = `<option value="">All products</option>` + list.map(([k, v]) => `<option value="${esc(k)}"${state.product === k ? " selected" : ""}>${esc(v)}</option>`).join("");
-      if (sel.dataset.html !== html) { sel.innerHTML = html; sel.dataset.html = html; }
-      sel.value = state.product || "";
-      sel.classList.toggle("on", Boolean(state.product));
+      const on = Boolean(state.product);
+      return `<div class="center th-filter${on ? " on" : ""}" title="Filter by product">
+        <select class="head-filter" aria-label="Filter by product">
+          <option value="">${on ? "All products" : "Product"}</option>
+          ${list.map(([k, v]) => `<option value="${esc(k)}"${state.product === k ? " selected" : ""}>${esc(v)}</option>`).join("")}
+        </select>
+        <span class="th-funnel" aria-hidden="true"></span>
+      </div>`;
     }
     function renderPipeline() {
       renderChips();
@@ -4891,7 +4898,9 @@ var qrcode = function() {
 
       let qTimer;
       $("leadQ").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(renderPipeline, 120); });
-      $("productFilter").addEventListener("change", e => {
+      // Product filter lives in the Product column heading
+      document.addEventListener("change", e => {
+        if (!e.target.matches || !e.target.matches("select.head-filter")) return;
         state.product = e.target.value;
         store.set("lghc_crm_product_filter", state.product);
         renderPipeline();
