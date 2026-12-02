@@ -755,6 +755,10 @@
       html.theme-jamie .ltable .lrow.open { box-shadow: inset 0 0 0 2px #1c4587; }
       html.theme-jamie .ltable .lrow:not(.open) > div.c-notes:not(.c-tags):not(.c-ext) { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
     }
+  
+    /* $ Method is a plain text box */
+    .lrow .c-method .pay-text { width: 100%; height: 28px; padding: 0 1px; font-size: 11px; font-weight: 600; letter-spacing: -0.1px; text-align: center; border-radius: 6px; }
+    html.theme-jamie .lrow .c-method[data-v]:not([data-v=""]) .pay-text { background: transparent; border-color: transparent; color: inherit; }
   </style>
 </head>
 <body>
@@ -915,7 +919,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v25 · Dec 2";
+    const APP_VERSION = "v26 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1210,6 +1214,7 @@
       loadDashboard();
     }
     function renderDashboard() {
+      ensurePaymentList();
       const secs = (state.dash && state.dash.sections) || [];
       const label = t => String(t || "").replace(/^Todays\s+/i, "");
       $("stats").innerHTML = secs.map(s => `<div class="stat"><b>${(s.rows || []).length}</b><span>${esc(label(s.title))}</span></div>`).join("");
@@ -1332,7 +1337,7 @@
       if (c.kind === "date") return fmtDay(v);
       if (c.kind === "time") return fmtTime(v);
       if (c.kind === "currency") { const n = Number(v); return isNaN(n) ? String(v) : "$" + n.toLocaleString("en-CA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
-      if (c.kind === "number") { const n = Number(v); return isNaN(n) ? String(v) : (Number.isInteger(n) ? String(n) : n.toFixed(c.col === "AG" ? 1 : 2)); }
+      if (c.kind === "number") { const n = Number(v); return isNaN(n) ? String(v) : (c.col === "AG" ? String(Math.round(n)) : Number.isInteger(n) ? String(n) : n.toFixed(2)); }
       return String(v);
     }
     function extraCell(o, c) {
@@ -1349,7 +1354,7 @@
       } else if (c.kind === "select") {
         body = has ? cellSelect(Object.assign({}, o, { canEdit }), "x:" + c.col, v, "product", c.options || [], c.header) : `<span class="dim">—</span>`;
       } else if (canEdit && (c.kind === "currency" || c.kind === "number")) {
-        const raw = v === "" || v === null || v === undefined ? "" : (isNaN(Number(v)) ? String(v) : String(Number(v)));
+        const raw = v === "" || v === null || v === undefined ? "" : (isNaN(Number(v)) ? String(v) : String(c.col === "AG" ? Math.round(Number(v)) : Number(v)));   // Bus KM: no decimals
         const input = `<input type="text" inputmode="decimal" class="cell-text num" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(raw)}" placeholder="${c.kind === "currency" ? "0.00" : "—"}" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
         body = c.kind === "currency" ? `<span class="money-in"><span>$</span>${input}</span>` : input;
       } else if (canEdit && c.kind === "text") {
@@ -1382,7 +1387,7 @@
         value = cleaned === "" ? "" : Number(cleaned);
         el.value = value === "" ? "" : String(value);
       }
-      if (isExtra && el.classList.contains("cell-text") && String(value) === String(prev ?? "")) return;
+      if (el.classList.contains("cell-text") && String(value).trim() === String(prev ?? "").trim()) return;
       el.disabled = true;
       try {
         await apiPost({ action: "updateLead", row, patch: isExtra ? { extra: { [col]: value } } : { [field]: value } });
@@ -1418,7 +1423,19 @@
         el.disabled = false;
       }
     }
+    // Suggestions for the $ Method text box (the sheet's usual values plus what's already used)
+    function ensurePaymentList() {
+      let dl = document.getElementById("dl-payment");
+      if (!dl) { dl = document.createElement("datalist"); dl.id = "dl-payment"; document.body.appendChild(dl); }
+      const seen = new Map();
+      opts("payment").concat(state.leads.map(l => l.payment)).forEach(v => {
+        v = String(v || "").trim();
+        if (v && !seen.has(v.toLowerCase())) seen.set(v.toLowerCase(), v);
+      });
+      dl.innerHTML = [...seen.values()].map(v => `<option value="${esc(v)}"></option>`).join("");
+    }
     function datalistsHtml() {
+      ensurePaymentList();
       return state.columns.filter(c => c.kind === "text" && c.editable).map(c => {
         const seen = new Map();
         state.leads.forEach(l => {
@@ -1448,7 +1465,9 @@
         : "";
       const method = o.paymentIsMoney
         ? (o.payment ? `<span class="pill money">${esc(o.payment)}</span>` : `<span class="dim">—</span>`)
-        : cellSelect(o, "payment", o.payment, "pay");
+        : (o.row && o.canEdit
+          ? `<input type="text" class="cell-text pay-text" data-field="payment" data-row="${o.row}" value="${esc(o.payment || "")}" placeholder="—" list="dl-payment" autocomplete="off" aria-label="$ Method for ${esc(o.name)}" />`
+          : (o.payment ? `<span class="xval">${esc(o.payment)}</span>` : `<span class="dim">—</span>`));
       return `
         <div class="lrow ${o.today ? "today" : ""}">
           <div class="c-name"><b>${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>
@@ -2494,7 +2513,7 @@
       });
       document.addEventListener("change", e => {
         if (e.target.matches && e.target.matches(".sd-field > input.cell-date")) paintSheetDay(e.target);
-        const cell = e.target.matches && e.target.matches("select.cell-select") && e.target.closest("[data-v]");
+        const cell = e.target.matches && e.target.matches("select.cell-select, input.pay-text") && e.target.closest("[data-v]");
         if (cell) cell.dataset.v = String(e.target.value || "").trim().toLowerCase();
       });
       $("dFrom").addEventListener("change", e => setRange(e.target.value, state.to));
