@@ -807,7 +807,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v17 · Dec 2";
+    const APP_VERSION = "v18 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1124,6 +1124,7 @@
         name,
         sub: lead ? [lead.type].filter(Boolean).join("") : "",
         whenTop: isOOT ? String(r[2] || "").replace(/\n/g, " ") : (fmtDay(String(r[1] || "").slice(0, 10) || state.dashDate) || "—"),
+        whenHtml: isOOT ? "" : sheetDayHtml(String(r[1] || "").slice(0, 10) || state.dashDate),
         whenSub: isOOT ? "" : fmtTime(r[2]),
         whenToday: !isOOT,
         addr: cleanAddr(r[5]),
@@ -1152,6 +1153,7 @@
         name: l.name,
         sub: l.type || "",
         whenTop: whenDate ? fmtDay(whenDate) : "—",
+        whenHtml: whenDate ? sheetDayHtml(whenDate) : "",
         whenSub: [whenLabel, time].filter(Boolean).join(" · "),
         whenToday: whenDate === today,
         addr: cleanAddr(l.addr),
@@ -1338,7 +1340,7 @@
       return `
         <div class="lrow ${o.today ? "today" : ""}">
           <div class="c-name"><b>${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>
-          <div class="c-when ${o.whenToday ? "is-today" : ""}"><b>${esc(o.whenTop)}</b>${o.whenSub ? `<span>${esc(o.whenSub)}</span>` : ""}</div>
+          <div class="c-when ${o.whenToday ? "is-today" : ""}"><b title="${esc(o.whenTop)}">${o.whenHtml || esc(o.whenTop)}</b>${o.whenSub ? `<span>${esc(o.whenSub)}</span>` : ""}</div>
           <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span>${esc(o.addr)}</span></a>` : `<span class="dim">—</span>`}</div>
           <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
           <div class="c-tags">
