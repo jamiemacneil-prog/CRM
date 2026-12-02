@@ -416,11 +416,15 @@
     .date-range input { height: 34px; border: 0; background: transparent; font-size: 14px; color: var(--ink); color-scheme: dark; width: 132px; outline: none; }
     .date-range .dash { color: var(--muted); padding: 0 2px; }
     .x-mini { width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; visibility: hidden; }
-    .date-range.on .x-mini { visibility: visible; }
+    .date-range.has .x-mini { visibility: visible; }
+    header .date-range { display: none; height: 42px; flex: none; }
+    body.on-pipeline header .date-range { display: flex; }
+    header .date-range input { width: 128px; }
+    .head-row { flex-wrap: wrap; }
     .x-mini:active { background: var(--card-hi); }
-    @media (max-width: 560px) {
-      .date-range { flex: 1 1 100%; }
-      .date-range input { width: auto; flex: 1; min-width: 0; }
+    @media (max-width: 760px) {
+      header .date-range { order: 10; flex: 1 1 100%; }
+      header .date-range input { width: auto; flex: 1; min-width: 0; }
     }
 
     /* ---------- APPEARANCE PICKER ---------- */
@@ -584,6 +588,12 @@
       <button id="menuBtn" aria-label="Open menu" aria-expanded="false">
         <span class="logo-mark" id="logoMark"></span>
       </button>
+<div class="date-range" id="dateRange" title="Same as Jamie!C2:C3 — shows rows with an appointment date between these dates">
+          <label for="dFrom">From</label><input type="date" id="dFrom" />
+          <span class="dash">–</span>
+          <label for="dTo">To</label><input type="date" id="dTo" />
+          <button class="x-mini" id="dClear" aria-label="Clear dates" title="Clear dates"></button>
+        </div>
       <div class="head-title">
         <h1 id="headTitle">Today</h1>
         <div class="sub" id="headSub">CRM</div>
@@ -634,12 +644,7 @@
     <!-- ========== PIPELINE ========== -->
     <section class="view" id="view-pipeline">
       <div class="toolbar">
-        <div class="date-range" id="dateRange" title="Show rows with an appointment date between these dates (same as C2:C3 on the Jamie tab)">
-          <label for="dFrom">From</label><input type="date" id="dFrom" />
-          <span class="dash">–</span>
-          <label for="dTo">To</label><input type="date" id="dTo" />
-          <button class="x-mini" id="dClear" aria-label="Clear dates" title="Clear dates"></button>
-        </div>
+
         <div class="search">
           <i data-icon="search"></i>
           <input type="search" id="leadQ" placeholder="Search name, phone, city, product, notes" autocomplete="off" />
@@ -722,7 +727,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v8 · Dec 2";
+    const APP_VERSION = "v9 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -931,6 +936,7 @@
       $("headTitle").textContent = TAB_TITLES[tab] || "CRM";
       $("refreshBtn").style.visibility = (tab === "today" || tab === "pipeline") ? "visible" : "hidden";
       $("addBtn").style.visibility = tab === "add" ? "hidden" : "visible";
+      document.body.classList.toggle("on-pipeline", tab === "pipeline");
       openMenu(false);
       window.scrollTo(0, 0);
       if (tab === "today") loadDashboard();
@@ -942,7 +948,8 @@
       let sub = "CRM";
       if (state.tab === "pipeline") {
         sub = `${visibleLeads().length} ${state.rollup ? "active" : "total"} rows`;
-        if (state.from || state.to) sub += ` · ${state.from ? fmtDay(state.from) : "…"} – ${state.to ? fmtDay(state.to) : "…"}`;
+        if (state.from && state.to) sub += ` · ${fmtDay(state.from)} – ${fmtDay(state.to)}`;
+        else if (state.from || state.to) sub += " · set both dates to filter";
       }
       if (state.tab === "today") sub = fmtDay(state.dashDate, true);
       $("headSub").textContent = sub;
@@ -1001,7 +1008,7 @@
         const rows = sec.rows || [];
         const isOOT = /out of term/i.test(sec.title);
         const body = rows.length
-          ? `<div class="ltable" style="${tableStyle()}">${tableHead(isOOT ? "Age" : "Time", "Funnel", isOOT ? "Rent" : "$ Method")}${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
+          ? `<div class="ltable" style="${tableStyle()}">${tableHead(isOOT ? "Age" : "Date", "Funnel", isOOT ? "Rent" : "$ Method")}${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
           : `<div class="empty">${esc(sec.errorMsg || "Nothing here")}</div>`;
         return `<div class="section"><div class="section-head"><h2>${esc(label(sec.title))}</h2><span class="count">${rows.length}</span></div>${body}</div>`;
       }).join("") + datalistsHtml();
@@ -1015,8 +1022,8 @@
         row: lead ? lead.row : 0,
         name,
         sub: lead ? [lead.type].filter(Boolean).join("") : "",
-        whenTop: isOOT ? String(r[2] || "").replace(/\n/g, " ") : (fmtTime(r[2]) || "—"),
-        whenSub: "",
+        whenTop: isOOT ? String(r[2] || "").replace(/\n/g, " ") : (fmtDay(String(r[1] || "").slice(0, 10) || state.dashDate) || "—"),
+        whenSub: isOOT ? "" : fmtTime(r[2]),
         whenToday: !isOOT,
         addr: cleanAddr(r[5]),
         phone: String(r[3] || ""),
@@ -1043,7 +1050,7 @@
         row: l.row,
         name: l.name,
         sub: l.type || "",
-        whenTop: whenDate ? relDay(whenDate) : "—",
+        whenTop: whenDate ? fmtDay(whenDate) : "—",
         whenSub: [whenLabel, time].filter(Boolean).join(" · "),
         whenToday: whenDate === today,
         addr: cleanAddr(l.addr),
@@ -1258,6 +1265,9 @@
         state.leads = data.leads || [];
         state.leadsLoaded = true;
         if (data.options) { state.options = data.options; store.set(STORE_OPTIONS, JSON.stringify(data.options)); }
+        if (data.dateRange && (data.dateRange.from !== state.from || data.dateRange.to !== state.to)) {
+          setRange(data.dateRange.from, data.dateRange.to, true);
+        }
         if (Array.isArray(data.columns)) { state.columns = normalizeColumns(data.columns); store.set(STORE_COLUMNS, JSON.stringify(state.columns)); }
         if (wantRollup) store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
         if (state.tab === "pipeline") renderPipeline();
@@ -1275,11 +1285,10 @@
       const q = $("leadQ").value.trim().toLowerCase();
       const st = state.status;
       const from = state.from, to = state.to;
+      const ranged = Boolean(from && to);   // Jamie!C2:C3 only filters when both dates are set
       return state.leads.filter(l => {
-        if (from || to) {
-          if (!l.date) return false;
-          if (from && l.date < from) return false;
-          if (to && l.date > to) return false;
+        if (ranged) {
+          if (!l.date || l.date < from || l.date > to) return false;
         }
         const s = String(l.status || "").trim().toLowerCase();
         if (state.rollup && st === "all" && ROLLUP_HIDDEN.has(s)) return false;
@@ -1596,15 +1605,28 @@
     function applyRange() {
       $("dFrom").value = state.from;
       $("dTo").value = state.to;
-      $("dateRange").classList.toggle("on", Boolean(state.from || state.to));
+      $("dateRange").classList.toggle("on", Boolean(state.from && state.to));
+      $("dateRange").classList.toggle("has", Boolean(state.from || state.to));
       store.set(STORE_RANGE, JSON.stringify({ from: state.from, to: state.to }));
     }
-    function setRange(from, to) {
+    let rangeTimer;
+    function setRange(from, to, fromSheet = false) {
       state.from = from || "";
       state.to = to || "";
       if (state.from && state.to && state.from > state.to) { const t = state.from; state.from = state.to; state.to = t; }
       applyRange();
-      renderPipeline();
+      if (state.tab === "pipeline") renderPipeline();
+      updateSub();
+      if (fromSheet || !hasCfg()) return;
+      clearTimeout(rangeTimer);
+      rangeTimer = setTimeout(async () => {
+        try {
+          await apiPost({ action: "setDateRange", from: state.from, to: state.to });
+          toast(state.from && state.to ? "Jamie C2:C3 updated and filter applied" : "Jamie C2:C3 updated");
+        } catch (e) {
+          toast("Couldn't update the sheet's dates: " + e.message, true, 5000);
+        }
+      }, 500);
     }
     function init() {
       $("logoMark").innerHTML = icon("logo", 30);
