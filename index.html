@@ -61,7 +61,7 @@
       padding: calc(10px + var(--safe-top)) 16px 10px;
     }
     .head-row {
-      max-width: 1680px; margin: 0 auto;
+      max-width: none; margin: 0 auto;
       display: flex; align-items: center; gap: 12px;
     }
     #menuBtn {
@@ -131,7 +131,12 @@
     .side-foot { margin-top: auto; padding: 12px 20px 0; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
 
     /* ---------- LAYOUT ---------- */
-    main { max-width: 1680px; margin: 0 auto; padding: 14px 16px calc(28px + var(--safe-bottom)); }
+    main { max-width: none; margin: 0 auto; padding: 14px 16px calc(28px + var(--safe-bottom)); }
+    /* Computers: use the full width, 50px either side */
+    @media (min-width: 900px) {
+      main { padding-left: 50px; padding-right: 50px; }
+      header.app-head { padding-left: 50px; padding-right: 50px; }
+    }
     .view { display: none; }
     .view.active { display: block; animation: fade 160ms ease-out; }
     @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -763,7 +768,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v13 · Dec 2";
+    const APP_VERSION = "v14 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
