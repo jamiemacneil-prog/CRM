@@ -508,7 +508,8 @@
       .lrow > .c-name { position: static; margin-left: 0; padding-left: 0; box-shadow: none; background: transparent; }
       .c-name { grid-area: name; } .c-when { grid-area: when; text-align: right; }
       .c-addr { grid-area: addr; }
-      .c-tags { grid-area: tags; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .c-tags { grid-area: tags; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      .c-type::before { content: "Type"; }
       .c-tags > div { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; }
       .c-tags > div::before { font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
       .c-funnel::before { content: "Funnel"; }
@@ -714,6 +715,21 @@
     .lrow .c-funnel .pick::after, .lrow .c-method .pick::after, .lrow .c-prod .pick::after { right: 4px; }
     html.theme-jamie .lrow > .c-tags > div { padding-left: 3px; padding-right: 3px; }
     html.theme-jamie .lrow .c-funnel[data-v] .pick select, html.theme-jamie .lrow .c-method[data-v] .pick select { padding: 0 12px 0 2px; }
+  
+    /* 70px columns: Type, Funnel, $ Method, Product, revenue, comission, paid, Install/Task Date */
+    .lrow .c-type .pick select { padding-left: 4px; padding-right: 13px; font-size: 11.5px; }
+    .lrow .c-type .pick::after { right: 4px; }
+    .ltable .pick.type { background: #fff; border: 1px solid #cbd5e1; color: #334155; }
+    .c-x.k-currency .money-in > span { left: 4px; font-size: 11px; }
+    .c-x.k-currency .money-in .cell-text { padding-left: 12px; padding-right: 3px; font-size: 12px; }
+    .c-x.k-currency .xval { font-size: 12px; }
+    .c-x.k-date .cell-date { padding: 0; }
+    html.theme-jamie .lrow > .c-ext > .c-x.k-currency, html.theme-jamie .lrow > .c-ext > .c-x.k-date { padding-left: 3px; padding-right: 3px; }
+    /* Jamie theme: Type cell dark grey with orange text, like column P */
+    html.theme-jamie .lrow .c-type { background: #434343; color: #f6b26b; }
+    html.theme-jamie .lrow .c-type .pick { background: transparent !important; border: 0 !important; color: inherit !important; width: 100%; justify-content: center; }
+    html.theme-jamie .lrow .c-type .pick select { text-align: center; text-align-last: center; width: 100%; padding: 0 12px 0 2px; }
+    html.theme-jamie .lrow .c-type select option { color: #000; background: #fff; }
   </style>
 </head>
 <body>
@@ -874,7 +890,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v23 · Dec 2";
+    const APP_VERSION = "v24 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1189,7 +1205,8 @@
       return {
         row: lead ? lead.row : 0,
         name,
-        sub: lead ? [lead.type].filter(Boolean).join("") : "",
+        sub: "",
+        type: lead ? lead.type || "" : "",
         whenTop: isOOT ? String(r[2] || "").replace(/\n/g, " ") : (fmtDay(String(r[1] || "").slice(0, 10) || state.dashDate) || "—"),
         whenHtml: isOOT ? "" : sheetDayHtml(String(r[1] || "").slice(0, 10) || state.dashDate),
         whenSub: isOOT ? "" : fmtTime(r[2]),
@@ -1218,7 +1235,8 @@
       return {
         row: l.row,
         name: l.name,
-        sub: l.type || "",
+        sub: "",
+        type: l.type || "",
         whenTop: whenDate ? fmtDay(whenDate) : "—",
         whenHtml: whenDate ? sheetDayHtml(whenDate) : "",
         whenSub: [whenLabel, time].filter(Boolean).join(" · "),
@@ -1238,7 +1256,7 @@
       };
     }
     /* ---------- column layout (sheet order: … Product, T:AA, Notes, AG, AP) ---------- */
-    const EXTRA_WIDTH = { bool: 26, date: 94, time: 84, select: 116, currency: 104, number: 104, text: 132 };   // date = same as the Date column
+    const EXTRA_WIDTH = { bool: 26, date: 70, time: 84, select: 116, currency: 70, number: 104, text: 132 };   // revenue/comission/paid + install/task dates: 70px
     const COL_WIDTH = { AG: 62 };   // Bus KM: room for a 3-digit number
     const colWidth = c => COL_WIDTH[c.col] || EXTRA_WIDTH[c.kind] || 110;
     const colNum = letters => String(letters).split("").reduce((a, c) => a * 26 + (c.charCodeAt(0) - 64), 0);
@@ -1249,12 +1267,12 @@
     // AG (Bus KM), AP (Vehicle): hidden on the Today screen too, as is the Edit column
     const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28);
     function tableStyle() {
-      const widths = [170, 94, 190, 152, 70, 70, 70]   // Name, Date, Address, Contact, Funnel, $ Method, Product
+      const widths = [170, 94, 190, 152, 70, 70, 70, 70]   // Name, Date, Address, Contact, Type, Funnel, $ Method, Product
         .concat(extrasBefore().map(colWidth))
         .concat([300])
         .concat(extrasAfter().map(colWidth))
         .concat(onToday() ? [] : [52]);
-      const cols = widths.map((w, i) => i === 7 + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
+      const cols = widths.map((w, i) => i === 8 + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
       const minw = widths.reduce((a, b) => a + b, 0) + 10 * (widths.length - 1) + 24;
       return `--cols:${cols};--minw:${minw}px`;
     }
@@ -1264,7 +1282,7 @@
         : `<div class="x-${esc(c.col)}" title="Column ${esc(c.col)}">${esc(c.header || c.col)}</div>`;
       return `<div class="lhead" aria-hidden="true">
         <div>Name</div><div>${esc(whenLabel)}</div><div>Address</div>
-        <div class="center">Contact</div><div>${esc(funnelLabel)}</div><div>${esc(methodLabel)}</div><div>Product</div>
+        <div class="center">Contact</div><div>Type</div><div>${esc(funnelLabel)}</div><div>${esc(methodLabel)}</div><div>Product</div>
         ${extrasBefore().map(xh).join("")}
         <div>Notes</div>
         ${extrasAfter().map(xh).join("")}
@@ -1413,6 +1431,7 @@
           <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span>${esc(o.addr)}</span></a>` : `<span class="dim">—</span>`}</div>
           <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
           <div class="c-tags">
+            <div class="c-type" data-v="${esc(String(o.type || "").trim().toLowerCase())}">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "type", o.type, "type")}</div>
             <div class="c-funnel" data-v="${esc(String(o.status || "").trim().toLowerCase())}">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "status", o.status, statusClass(o.status))}</div>
             <div class="c-method" data-v="${esc(String(o.payment || "").trim().toLowerCase())}">${method}</div>
             <div class="c-prod">${cellSelect(o, "product", o.product, "product")}</div>
