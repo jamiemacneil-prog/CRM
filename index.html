@@ -3304,7 +3304,7 @@ var qrcode = function() {
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v41 · Dec 2";
+    const APP_VERSION = "v42 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -3698,8 +3698,7 @@ var qrcode = function() {
     const extrasBefore = () => state.tab === "today" ? [] : state.columns.filter(c => colNum(c.col) < 28);
     const onToday = () => state.tab === "today";
     // AG (Bus KM), AP (Vehicle): hidden on the Today screen too, as is the Edit column
-    const HIDDEN_COLS = new Set(["AP"]);   // Vehicle: not shown
-    const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28 && !HIDDEN_COLS.has(c.col));
+    const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28);
     function tableStyle() {
       const widths = [170, 94, 190, 152, 70, 70, 70, 70]   // Name, Date, Address, Contact, Type, Funnel, $ Method, Product
         .concat(extrasBefore().map(colWidth))
