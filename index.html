@@ -3,892 +3,1160 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>LGHC CRM</title>
-
+  <title>CRM</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="LGHC CRM" />
+  <meta name="apple-mobile-web-app-title" content="CRM" />
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
   <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#111827" />
+  <meta name="theme-color" content="#0f172a" />
 
   <style>
     :root {
-      --sheet-steel: #b5bbbf;
-      --sheet-header-bg: #3b3b3b;
-      --sheet-black: #0f1115;
-      --sheet-navy: #1c4587;
-      --sheet-gold: #f59e0b;
-      --sheet-today: #fff2cc;
-      --sheet-row-alt: #f3f4f6;
-      --border: #1f2937;
-      --ink: #0f172a;
-      --muted: #4b5563;
+      --bg: #0f172a;
+      --bg-deep: #020617;
+      --card: #1e293b;
+      --card-hi: #243247;
+      --line: #334155;
+      --line-soft: #283548;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-strong: #0ea5e9;
+      --accent-tint: rgba(56, 189, 248, 0.14);
+      --gold: #fbbf24;
+      --green: #22c55e;
+      --red: #f87171;
+      --radius: 14px;
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
     }
-    * { box-sizing: border-box; }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body { margin: 0; background: var(--bg); color: var(--ink); }
     body {
-      margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--sheet-steel);
-      color: var(--ink);
-      padding-bottom: 78px;
-    }
-
-    /* TOP SHEET COMMAND BAR */
-    .top-bar {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      background: var(--sheet-header-bg);
-      color: #fff;
-      padding: calc(8px + env(safe-area-inset-top)) 14px 10px;
-      border-bottom: 3px solid #000;
-      box-shadow: 0 4px 12px rgba(0,0,0,.35);
-    }
-    .top-row {
-      max-width: 1280px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 16px;
-      letter-spacing: .3px;
-    }
-    .brand-badge {
-      background: var(--sheet-navy);
-      border: 1px solid #fff;
-      padding: 3px 8px;
-      border-radius: 4px;
-      font-size: 12px;
-    }
-    .cmd-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    .cmd-btn {
-      background: #1a1a1a;
-      color: var(--sheet-gold);
-      border: 1.5px solid #000;
-      border-radius: 6px;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: lowercase;
-      letter-spacing: .4px;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.12);
-    }
-    .cmd-btn:hover { background: #000; color: #fbbf24; }
-    .cmd-btn.primary {
-      background: var(--sheet-navy);
-      color: #fff;
-      text-transform: none;
-    }
-
-    main {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 12px;
-    }
-    .view { display: none; }
-    .view.active { display: block; }
-
-    /* FILTER STRIP */
-    .filter-strip {
-      background: #262626;
-      color: #fff;
-      border: 2px solid #000;
-      border-radius: 6px;
-      padding: 8px 12px;
-      margin-bottom: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
-    .filter-strip input, .filter-strip select {
-      background: #fff;
-      color: #000;
-      border: 1.5px solid #000;
-      border-radius: 4px;
-      padding: 6px 10px;
-      font-size: 13px;
-      font-weight: 600;
-    }
-    .filter-strip input[type="search"] { flex: 1 1 220px; }
-
-    /* SHEET SECTION BLOCK (NAVY HEADER + BLACK SUBHEADER + GRID) */
-    .sheet-section {
-      margin-bottom: 18px;
-      border: 2.5px solid #000;
-      background: #fff;
-      box-shadow: 0 3px 8px rgba(0,0,0,.18);
-    }
-    .navy-banner {
-      background: var(--sheet-navy);
-      color: #fff;
-      font-weight: 800;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       font-size: 15px;
-      padding: 8px 12px;
-      border-bottom: 2px solid #000;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      letter-spacing: .2px;
+      line-height: 1.4;
+      -webkit-font-smoothing: antialiased;
+      overscroll-behavior-y: none;
     }
-    .navy-count {
-      background: rgba(0,0,0,.35);
-      border: 1px solid rgba(255,255,255,.35);
-      padding: 2px 8px;
-      border-radius: 4px;
-      font-size: 12px;
+    button, input, select, textarea { font: inherit; color: inherit; }
+    button { cursor: pointer; }
+    a { color: inherit; }
+    svg { display: block; }
+
+    /* ---------- HEADER ---------- */
+    header.app-head {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(2, 6, 23, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      padding: calc(10px + var(--safe-top)) 16px 10px;
+    }
+    .head-row {
+      max-width: 1200px; margin: 0 auto;
+      display: flex; align-items: center; gap: 12px;
+    }
+    #menuBtn {
+      width: 42px; height: 42px; border-radius: 11px;
+      border: 0; padding: 0; background: transparent;
+      display: grid; place-items: center; flex: none;
+    }
+    #menuBtn:active { transform: scale(0.94); }
+    .logo-mark {
+      width: 42px; height: 42px; border-radius: 11px;
+      background: linear-gradient(145deg, #1b6fb3, #0c4a7d);
+      display: grid; place-items: center;
+      box-shadow: 0 2px 10px rgba(14, 165, 233, 0.25);
+    }
+    .head-title { flex: 1; min-width: 0; }
+    .head-title h1 {
+      margin: 0; font-size: 19px; font-weight: 700; letter-spacing: -0.2px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .head-title .sub { font-size: 12.5px; color: var(--muted); margin-top: 1px; }
+    .head-btn {
+      height: 40px; min-width: 40px; padding: 0 12px;
+      border-radius: 10px; border: 1px solid var(--line);
+      background: var(--card); color: var(--ink-2);
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      font-size: 14px; font-weight: 600;
+    }
+    .head-btn:active { background: var(--card-hi); }
+    .head-btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #04121f; }
+    .spin svg { animation: spin 0.9s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ---------- SIDE MENU ---------- */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0, 0, 0, 0.5);
+      opacity: 0; pointer-events: none; transition: opacity 200ms ease-out;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+    nav.side {
+      position: fixed; top: 0; bottom: 0; left: 0; z-index: 60;
+      width: 280px; max-width: 84vw;
+      background: var(--bg-deep);
+      border-right: 1px solid var(--line);
+      transform: translateX(-102%);
+      transition: transform 200ms ease-out;
+      display: flex; flex-direction: column;
+      padding: calc(14px + var(--safe-top)) 0 calc(14px + var(--safe-bottom));
+    }
+    nav.side.open { transform: translateX(0); }
+    .side-brand { display: flex; align-items: center; gap: 12px; padding: 4px 18px 18px; border-bottom: 1px solid var(--line); }
+    .side-brand b { font-size: 18px; display: block; }
+    .side-brand span { font-size: 12.5px; color: var(--muted); }
+    .side-group { padding: 10px 0; }
+    .side-label { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); padding: 10px 20px 6px; }
+    .side-item {
+      position: relative;
+      width: 100%; height: 56px; border: 0; background: transparent;
+      display: flex; align-items: center; gap: 14px;
+      padding: 0 20px; font-size: 16px; font-weight: 600; color: var(--ink-2); text-align: left;
+    }
+    .side-item svg { width: 22px; height: 22px; flex: none; color: var(--muted); }
+    .side-item.active { background: var(--accent-tint); color: var(--ink); }
+    .side-item.active svg { color: var(--accent); }
+    .side-item.active::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 4px; border-radius: 0 4px 4px 0; background: var(--accent); }
+    .side-item:active { background: var(--card); }
+    .side-foot { margin-top: auto; padding: 12px 20px 0; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); }
+
+    /* ---------- LAYOUT ---------- */
+    main { max-width: 1200px; margin: 0 auto; padding: 14px 16px calc(28px + var(--safe-bottom)); }
+    .view { display: none; }
+    .view.active { display: block; animation: fade 160ms ease-out; }
+    @keyframes fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .search {
+      flex: 1 1 260px; position: relative;
+    }
+    .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); }
+    .search input {
+      width: 100%; height: 44px; padding: 0 12px 0 38px;
+      border-radius: 12px; border: 1px solid var(--line); background: var(--card);
+      font-size: 15px; outline: none;
+    }
+    .search input:focus, .field input:focus, .field select:focus, .field textarea:focus {
+      border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint);
+    }
+    .toggle {
+      height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--card); color: var(--ink-2); font-weight: 600; font-size: 14px;
+      display: inline-flex; align-items: center; gap: 8px;
+    }
+    .toggle .dot { width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--muted); display: grid; place-items: center; }
+    .toggle.on { border-color: var(--accent); color: var(--ink); }
+    .toggle.on .dot { background: var(--accent); border-color: var(--accent); }
+    .toggle.on .dot::after { content: ""; width: 5px; height: 9px; border: solid #04121f; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+
+    .chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px; scrollbar-width: none; }
+    .chips::-webkit-scrollbar { display: none; }
+    .chip {
+      flex: none; height: 34px; padding: 0 14px; border-radius: 999px;
+      border: 1px solid var(--line); background: transparent; color: var(--ink-2);
+      font-size: 13.5px; font-weight: 600; white-space: nowrap;
+    }
+    .chip.active { background: var(--accent); border-color: var(--accent); color: #04121f; }
+
+    /* ---------- SECTIONS ---------- */
+    .section { margin-bottom: 22px; }
+    .section-head {
+      width: 100%; border: 0; background: transparent; padding: 4px 2px 10px;
+      display: flex; align-items: center; gap: 10px; text-align: left;
+    }
+    .section-head h2 { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: 0.9px; text-transform: uppercase; color: var(--ink-2); }
+    .count { font-size: 12px; font-weight: 700; color: var(--accent); background: var(--accent-tint); padding: 2px 9px; border-radius: 999px; }
+    .section-head .caret { margin-left: auto; color: var(--muted); transition: transform 160ms; }
+    .section.collapsed .caret { transform: rotate(-90deg); }
+    .section.collapsed .grid { display: none; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+    @media (max-width: 420px) { .grid { grid-template-columns: 1fr; } }
+    .empty {
+      padding: 16px; border: 1px dashed var(--line); border-radius: var(--radius);
+      color: var(--muted); font-size: 14px; text-align: center;
     }
 
-    /* DESKTOP / IPAD SHEET TABLE */
-    .table-wrap { width: 100%; overflow-x: auto; }
-    table.lghc-grid {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12.5px;
+    /* ---------- CARDS ---------- */
+    .card {
+      background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius);
+      padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 10px;
+      min-width: 0;
     }
-    table.lghc-grid thead th {
-      background: #000;
-      color: #fff;
-      font-weight: 700;
-      text-align: center;
-      padding: 7px 6px;
-      border: 1px solid #374151;
-      white-space: nowrap;
-      font-size: 11.5px;
+    .card.today { border-color: rgba(251, 191, 36, 0.55); box-shadow: inset 3px 0 0 var(--gold); }
+    .card-top { display: flex; align-items: flex-start; gap: 10px; }
+    .card-name { flex: 1; min-width: 0; }
+    .card-name b { display: block; font-size: 16.5px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    .card-name small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .when {
+      flex: none; text-align: right; font-size: 13px; color: var(--ink-2); line-height: 1.25;
     }
-    table.lghc-grid tbody tr {
-      background: #fff;
-      border-bottom: 1.5px solid #000;
+    .when b { display: block; font-size: 15px; color: var(--ink); }
+    .when.today b { color: var(--gold); }
+    .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill {
+      display: inline-flex; align-items: center; height: 24px; padding: 0 9px; border-radius: 7px;
+      font-size: 12px; font-weight: 700; letter-spacing: 0.2px;
+      background: #334155; color: #e2e8f0;
     }
-    table.lghc-grid tbody tr:nth-child(even) { background: #f8fafc; }
-    table.lghc-grid tbody tr.is-today { background: var(--sheet-today); }
-    table.lghc-grid td {
-      padding: 7px 6px;
-      border-right: 1px solid #000;
-      vertical-align: middle;
-    }
-    td.c-name { font-weight: 700; min-width: 135px; }
-    td.c-date, td.c-time { text-align: center; white-space: nowrap; font-weight: 600; }
-    td.c-addr { min-width: 155px; line-height: 1.25; font-size: 12px; }
-    td.c-phone { white-space: nowrap; text-align: center; font-weight: 600; }
-    td.c-center { text-align: center; white-space: nowrap; }
-    td.c-notes {
-      min-width: 240px;
-      max-width: 380px;
-      white-space: pre-line;
-      line-height: 1.3;
-      font-size: 12px;
-    }
+    .pill.product { background: transparent; border: 1px solid var(--line); color: var(--ink-2); }
+    .pill.money { background: rgba(34, 197, 94, 0.15); color: #86efac; }
+    .s-appt { background: rgba(59, 130, 246, 0.2); color: #93c5fd; }
+    .s-phone { background: rgba(148, 163, 184, 0.18); color: #e2e8f0; }
+    .s-hot { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+    .s-quoted { background: rgba(168, 85, 247, 0.2); color: #d8b4fe; }
+    .s-cgi { background: rgba(217, 70, 239, 0.2); color: #f0abfc; }
+    .s-term { background: rgba(14, 165, 233, 0.2); color: #7dd3fc; }
+    .s-sold { background: rgba(34, 197, 94, 0.2); color: #86efac; }
+    .s-installed { background: rgba(251, 191, 36, 0.18); color: #fde68a; }
+    .s-rebate { background: rgba(226, 232, 240, 0.15); color: #e2e8f0; }
+    .s-dead { background: rgba(71, 85, 105, 0.35); color: #94a3b8; }
+    .s-lead { background: rgba(45, 212, 191, 0.18); color: #99f6e4; }
 
-    /* SHEET-MATCHED STATUS / TYPE / PAYMENT PILLS */
-    .tag {
-      display: inline-block;
-      padding: 3px 7px;
-      border-radius: 3px;
-      font-weight: 700;
-      font-size: 11px;
-      border: 1px solid #000;
-      text-align: center;
-      min-width: 58px;
-    }
-    .tag-web { background: #4b463f; color: #f59e0b; }
-    .tag-appt { background: #1d4ed8; color: #fff; }
-    .tag-phone-appt { background: #fff; color: #000; }
-    .tag-hot { background: #7f1d1d; color: #fca5a5; }
-    .tag-quoted { background: #6b21a8; color: #f3e8ff; }
-    .tag-cgi { background: #a855f7; color: #fff; }
-    .tag-term { background: #0369a1; color: #e0f2fe; }
-    .tag-sold { background: #15803d; color: #fff; }
-    .tag-installed { background: #000; color: #facc15; }
-    .tag-rebate { background: #e2e8f0; color: #0f172a; }
-    .tag-dead { background: #1f2937; color: #9ca3af; }
-    .tag-cash { background: #0f766e; color: #ccfbf1; }
-    .tag-finance { background: #111827; color: #e5e7eb; }
-    .tag-default { background: #e5e7eb; color: #111827; }
-
-    /* SHEET ICON ACTION BUTTONS */
-    .icon-btn {
-      background: #fff;
-      border: 1.5px solid #000;
-      border-radius: 4px;
-      padding: 4px 7px;
-      font-size: 11.5px;
-      font-weight: 700;
+    .addr { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink-2); text-decoration: none; }
+    .addr svg { width: 16px; height: 16px; margin-top: 2px; color: var(--muted); flex: none; }
+    .notes {
+      font-size: 13.5px; color: var(--ink-2); white-space: pre-line; line-height: 1.4;
+      background: rgba(2, 6, 23, 0.35); border-radius: 10px; padding: 9px 11px;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
       cursor: pointer;
-      color: #000;
-      text-decoration: none;
-      display: inline-block;
     }
-    .icon-btn:hover { background: #e5e7eb; }
-    .icon-btn.sms { background: #dbeafe; }
-    .icon-btn.note { background: #fef3c7; }
+    .notes.open { display: block; -webkit-line-clamp: unset; }
+    .actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(52px, 1fr)); gap: 6px; margin-top: 2px; }
+    .act {
+      height: 44px; border-radius: 10px; border: 1px solid var(--line); background: transparent;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      font-size: 10.5px; font-weight: 600; color: var(--muted); text-decoration: none;
+    }
+    .act svg { width: 18px; height: 18px; color: var(--ink-2); }
+    .act:active { background: var(--card-hi); }
+    .act.text svg { color: var(--accent); }
+    .act.note svg { color: var(--gold); }
 
-    /* FORMS & SETTINGS */
-    .panel {
-      background: #fff;
-      border: 2.5px solid #000;
-      padding: 16px;
-      margin-bottom: 14px;
-    }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    @media (max-width: 640px) { .row2 { grid-template-columns: 1fr; } }
-    .field { margin-bottom: 10px; }
-    .field label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: #111827; }
+    /* ---------- TODAY ---------- */
+    .day-nav { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+    .day-nav .label { flex: 1; text-align: center; }
+    .day-nav .label b { display: block; font-size: 18px; }
+    .day-nav .label span { font-size: 13px; color: var(--muted); }
+    .day-nav input[type="date"] { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
+    .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+    @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+    .stat { background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 12px 14px; }
+    .stat b { display: block; font-size: 26px; font-weight: 700; line-height: 1.1; }
+    .stat span { font-size: 12.5px; color: var(--muted); }
+
+    /* ---------- FORMS ---------- */
+    .panel { background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 18px; max-width: 720px; }
+    .panel h3 { margin: 0 0 14px; font-size: 17px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 560px) { .row2 { grid-template-columns: 1fr; } }
+    .field { margin-bottom: 14px; }
+    .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
     .field input, .field select, .field textarea {
-      width: 100%;
-      padding: 9px 10px;
-      border: 1.5px solid #000;
-      border-radius: 4px;
-      font-size: 14px;
-      background: #fff;
+      width: 100%; min-height: 46px; padding: 10px 12px;
+      border-radius: 11px; border: 1px solid var(--line); background: var(--bg-deep);
+      font-size: 16px; outline: none; -webkit-appearance: none; appearance: none;
     }
+    .field select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2394a3b8' stroke-width='2' fill='none'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 14px center; padding-right: 36px;
+    }
+    .field textarea { resize: vertical; min-height: 92px; line-height: 1.4; }
+    .field input[type="date"], .field input[type="time"] { color-scheme: dark; }
+    .btn {
+      height: 48px; padding: 0 20px; border-radius: 12px; border: 1px solid var(--line);
+      background: var(--card-hi); font-weight: 700; font-size: 15px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #04121f; }
+    .btn:disabled { opacity: 0.5; }
+    .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .btn-row .btn { flex: 1 1 160px; }
+    .hint { font-size: 13px; color: var(--muted); margin: 0 0 14px; }
+    .status-line { margin-top: 12px; font-size: 13.5px; color: var(--muted); }
+    .status-line.ok { color: var(--green); }
+    .status-line.err { color: var(--red); }
+    .quick { display: flex; gap: 6px; flex-wrap: wrap; margin: -6px 0 14px; }
+    .quick .chip { height: 30px; font-size: 12.5px; }
 
-    /* BOTTOM NAV */
-    nav.bottom {
-      position: fixed;
-      left: 0; right: 0; bottom: 0;
-      background: #111827;
-      border-top: 2.5px solid #000;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      padding-bottom: env(safe-area-inset-bottom);
-      z-index: 35;
+    /* ---------- SHEET (DIALOG) ---------- */
+    dialog.sheet {
+      border: 1px solid var(--line); border-radius: 18px; padding: 0;
+      width: min(94vw, 520px); background: var(--bg-deep); color: var(--ink);
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
     }
-    nav.bottom button {
-      background: none;
-      border: 0;
-      border-right: 1px solid #374151;
-      padding: 11px 4px;
-      font-size: 12.5px;
-      font-weight: 700;
-      color: #d1d5db;
-      cursor: pointer;
-    }
-    nav.bottom button.active {
-      background: var(--sheet-navy);
-      color: #fff;
-    }
+    dialog.sheet::backdrop { background: rgba(0, 0, 0, 0.55); }
+    .sheet-head { display: flex; align-items: center; gap: 10px; padding: 16px 18px 12px; border-bottom: 1px solid var(--line); }
+    .sheet-head b { flex: 1; font-size: 17px; }
+    .sheet-head small { display: block; font-weight: 500; color: var(--muted); font-size: 13px; }
+    .x-btn { width: 36px; height: 36px; border-radius: 10px; border: 0; background: var(--card); display: grid; place-items: center; color: var(--muted); }
+    .sheet-body { padding: 16px 18px 6px; max-height: 70vh; overflow: auto; }
+    .sheet-foot { display: flex; gap: 10px; padding: 8px 18px 18px; }
+    .sheet-foot .btn { flex: 1; }
 
+    /* ---------- TOAST / SKELETON ---------- */
     .toast {
-      position: fixed;
-      left: 14px; right: 14px;
-      bottom: calc(64px + env(safe-area-inset-bottom));
-      max-width: 720px;
-      margin: 0 auto;
-      background: #000;
-      color: var(--sheet-gold);
-      border: 2px solid var(--sheet-gold);
-      padding: 10px 14px;
-      border-radius: 6px;
-      font-size: 13px;
-      font-weight: 700;
-      display: none;
-      z-index: 40;
+      position: fixed; left: 50%; bottom: calc(22px + var(--safe-bottom)); z-index: 80;
+      transform: translate(-50%, 20px); opacity: 0; pointer-events: none;
+      max-width: min(92vw, 520px); padding: 12px 16px; border-radius: 12px;
+      background: #f8fafc; color: #0f172a; font-weight: 600; font-size: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      transition: opacity 180ms, transform 180ms;
     }
-
-    dialog {
-      border: 3px solid #000;
-      border-radius: 6px;
-      padding: 0;
-      width: min(94vw, 500px);
-      box-shadow: 0 24px 60px rgba(0,0,0,.45);
-    }
-    dialog .dlg-head {
-      background: var(--sheet-navy);
-      color: #fff;
-      padding: 10px 14px;
-      font-weight: 800;
-      border-bottom: 2px solid #000;
-    }
-    dialog .dlg-inner { padding: 14px; background: #fff; }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast.err { background: #7f1d1d; color: #fee2e2; }
+    .skel { height: 150px; border-radius: var(--radius); background: linear-gradient(90deg, var(--card) 0%, var(--card-hi) 50%, var(--card) 100%); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+    @keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+    .banner { padding: 14px 16px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); color: var(--ink-2); margin-bottom: 14px; }
+    .banner.err { border-color: rgba(248, 113, 113, 0.5); color: #fecaca; }
+    .banner .btn { margin-top: 10px; height: 40px; }
   </style>
 </head>
 <body>
-  <div class="top-bar">
-    <div class="top-row">
-      <div class="brand">
-        <span class="brand-badge">LGHC</span>
-        <span>Jamie CRM</span>
+
+  <!-- ========== HEADER ========== -->
+  <header class="app-head">
+    <div class="head-row">
+      <button id="menuBtn" aria-label="Open menu" aria-expanded="false">
+        <span class="logo-mark" id="logoMark"></span>
+      </button>
+      <div class="head-title">
+        <h1 id="headTitle">Today</h1>
+        <div class="sub" id="headSub">CRM</div>
       </div>
-      <div class="cmd-group">
-        <button class="cmd-btn" onclick="loadLeads()">↻ refresh</button>
-        <button class="cmd-btn" onclick="toggleRollup()" id="btn-rollup">☑ roll-up</button>
-        <button class="cmd-btn" onclick="runAction('sync', {}, 'Running Master Sync...')">☑ sync</button>
-        <button class="cmd-btn" onclick="runAction('mileage', {}, 'Calculating missing KMs...')">🚗 calc kms</button>
-        <button class="cmd-btn primary" onclick="switchTab('add')">+ Add Lead</button>
-      </div>
+      <button class="head-btn" id="refreshBtn" aria-label="Refresh"></button>
+      <button class="head-btn primary" id="addBtn" aria-label="Add lead"></button>
     </div>
-  </div>
+  </header>
+
+  <!-- ========== SIDE MENU ========== -->
+  <div class="backdrop" id="backdrop"></div>
+  <nav class="side" id="sideMenu" aria-hidden="true">
+    <div class="side-brand">
+      <span class="logo-mark" id="logoMark2"></span>
+      <div><b>CRM</b><span>Jamie</span></div>
+    </div>
+    <div class="side-group">
+      <button class="side-item" data-tab="today"><i data-icon="sun"></i>Today</button>
+      <button class="side-item" data-tab="pipeline"><i data-icon="list"></i>Pipeline</button>
+      <button class="side-item" data-tab="add"><i data-icon="plus"></i>Add Lead</button>
+    </div>
+    <div class="side-group">
+      <div class="side-label">Tools</div>
+      <button class="side-item" data-tool="sync"><i data-icon="sync"></i>Master Sync</button>
+      <button class="side-item" data-tool="mileage"><i data-icon="car"></i>Calculate KMs</button>
+      <button class="side-item" data-tab="settings"><i data-icon="gear"></i>Settings</button>
+    </div>
+    <div class="side-foot" id="sideFoot">Not connected</div>
+  </nav>
 
   <main>
-    <!-- PIPELINE (SHEET VIEW) -->
-    <section id="view-pipeline" class="view active">
-      <div class="filter-strip">
-        <input type="search" id="lead-q" placeholder="Filter by customer, phone, city, product, or note..." oninput="renderPipeline()" />
-        <select id="lead-status" onchange="renderPipeline()">
-          <option value="all">All Funnels</option>
-          <option value="Appt">Appt</option>
-          <option value="Phone Appt">Phone Appt</option>
-          <option value="Hot">Hot</option>
-          <option value="Quoted">Quoted</option>
-          <option value="CGI">CGI</option>
-          <option value="Term Check">Term Check</option>
-          <option value="Sold">Sold</option>
-          <option value="Awaiting Rebate">Awaiting Rebate</option>
-          <option value="Installed">Installed</option>
-          <option value="Dead">Dead</option>
-        </select>
+    <!-- ========== TODAY ========== -->
+    <section class="view" id="view-today">
+      <div class="day-nav">
+        <button class="head-btn" id="dayPrev" aria-label="Previous day"></button>
+        <label class="label" for="dashDate" id="dayLabelWrap">
+          <b id="dayLabel">Today</b><span id="daySub"></span>
+          <input type="date" id="dashDate" />
+        </label>
+        <button class="head-btn" id="dayNext" aria-label="Next day"></button>
+        <button class="head-btn" id="dayToday">Today</button>
       </div>
-      <div id="pipeline-container"></div>
+      <div class="stats" id="stats"></div>
+      <div id="todayContainer"></div>
     </section>
 
-    <!-- TODAY'S DASHBOARD VIEW -->
-    <section id="view-today" class="view">
-      <div class="filter-strip">
-        <strong style="font-size:13px;">Dashboard Date:</strong>
-        <input type="date" id="dash-date" onchange="loadDashboard()" />
-        <button class="cmd-btn" onclick="loadDashboard()">Load Date</button>
-      </div>
-      <div id="dashboard-container"></div>
-    </section>
-
-    <!-- ADD LEAD VIEW -->
-    <section id="view-add" class="view">
-      <div class="sheet-section">
-        <div class="navy-banner"><span>Add Opportunity</span></div>
-        <form id="lead-form" onsubmit="submitNewLead(event)" style="padding:14px;">
-          <div class="field">
-            <label>Customer Name *</label>
-            <input type="text" id="f-name" required placeholder="Full Name" />
-          </div>
-          <div class="row2">
-            <div class="field"><label>Date</label><input type="date" id="f-date" /></div>
-            <div class="field"><label>Time</label><input type="time" id="f-time" /></div>
-          </div>
-          <div class="row2">
-            <div class="field"><label>Phone</label><input type="tel" id="f-phone" placeholder="519-555-1234" /></div>
-            <div class="field"><label>Email</label><input type="email" id="f-email" placeholder="name@example.com" /></div>
-          </div>
-          <div class="field">
-            <label>Address</label>
-            <input type="text" id="f-addr" placeholder="Street Address, City, ON" />
-          </div>
-          <div class="row2">
-            <div class="field">
-              <label>Funnel</label>
-              <select id="f-funnel">
-                <option selected>Appt</option>
-                <option>Phone Appt</option>
-                <option>Hot</option>
-                <option>Quoted</option>
-                <option>Lead</option>
-                <option>Sold</option>
-                <option>Dead</option>
-              </select>
-            </div>
-            <div class="field">
-              <label>Product</label>
-              <select id="f-prod">
-                <option>WS</option><option>System</option><option>Furnace</option>
-                <option>Boiler</option><option>A/C</option><option>Heat Pump</option>
-                <option>Ductless</option><option>Tankless</option><option>WH</option>
-                <option>Humidifier</option><option>Filter</option><option>RO</option>
-              </select>
-            </div>
-          </div>
-          <div class="field">
-            <label>Notes</label>
-            <textarea id="f-notes" rows="3"></textarea>
-          </div>
-          <button type="submit" class="cmd-btn primary" id="btn-save-lead" style="padding:10px 18px;font-size:14px;">Save Lead</button>
-        </form>
-      </div>
-    </section>
-
-    <!-- SETTINGS VIEW -->
-    <section id="view-settings" class="view">
-      <div class="sheet-section">
-        <div class="navy-banner"><span>GAS API Connection (Device Local)</span></div>
-        <div style="padding:14px;">
-          <div class="field">
-            <label>Web App /exec URL</label>
-            <input type="url" id="cfg-url" placeholder="https://script.google.com/macros/s/.../exec" />
-          </div>
-          <div class="field">
-            <label>CRM_API_KEY</label>
-            <input type="password" id="cfg-key" placeholder="Paste your Script Property CRM_API_KEY" />
-          </div>
-          <div style="display:flex;gap:8px;">
-            <button class="cmd-btn primary" onclick="saveConfig()">Save Connection</button>
-            <button class="cmd-btn" onclick="testPing()">Test Ping</button>
-          </div>
+    <!-- ========== PIPELINE ========== -->
+    <section class="view" id="view-pipeline">
+      <div class="toolbar">
+        <div class="search">
+          <i data-icon="search"></i>
+          <input type="search" id="leadQ" placeholder="Search name, phone, city, product, notes" autocomplete="off" />
         </div>
+        <button class="toggle on" id="rollupBtn"><span class="dot"></span>Roll-up</button>
+      </div>
+      <div class="chips" id="statusChips"></div>
+      <div id="pipelineContainer"></div>
+    </section>
+
+    <!-- ========== ADD LEAD ========== -->
+    <section class="view" id="view-add">
+      <form class="panel" id="leadForm" autocomplete="off">
+        <h3>New Opportunity</h3>
+        <div class="field"><label for="fName">Customer name *</label><input id="fName" required placeholder="Full name" autocapitalize="words" /></div>
+        <div class="row2">
+          <div class="field"><label for="fDate">Date</label><input type="date" id="fDate" /></div>
+          <div class="field"><label for="fTime">Time</label><input type="time" id="fTime" /></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="fPhone">Phone</label><input type="tel" id="fPhone" placeholder="519-555-1234" inputmode="tel" /></div>
+          <div class="field"><label for="fEmail">Email</label><input type="email" id="fEmail" placeholder="name@example.com" autocapitalize="off" /></div>
+        </div>
+        <div class="field"><label for="fAddr">Address</label><input id="fAddr" placeholder="Street, City, ON" /></div>
+        <div class="row2">
+          <div class="field"><label for="fFunnel">Funnel</label><select id="fFunnel"></select></div>
+          <div class="field"><label for="fProd">Product</label><select id="fProd"></select></div>
+        </div>
+        <div class="field"><label for="fNotes">Notes</label><textarea id="fNotes"></textarea></div>
+        <div class="btn-row">
+          <button type="submit" class="btn primary" id="saveNextBtn" data-close="0">Save &amp; add next</button>
+          <button type="submit" class="btn" id="saveDoneBtn" data-close="1">Save &amp; view pipeline</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ========== SETTINGS ========== -->
+    <section class="view" id="view-settings">
+      <div class="panel">
+        <h3>Connection</h3>
+        <p class="hint">Stored only on this device. Enter it once per iPad, phone or computer.</p>
+        <div class="field"><label for="cfgUrl">Apps Script /exec URL</label><input type="url" id="cfgUrl" placeholder="https://script.google.com/macros/s/…/exec" autocapitalize="off" /></div>
+        <div class="field"><label for="cfgKey">CRM_API_KEY</label><input type="password" id="cfgKey" placeholder="Script Property value" autocapitalize="off" /></div>
+        <div class="btn-row">
+          <button class="btn primary" id="saveCfgBtn">Save &amp; connect</button>
+          <button class="btn" id="pingBtn">Test connection</button>
+        </div>
+        <div class="status-line" id="cfgStatus"></div>
       </div>
     </section>
   </main>
 
-  <div id="toast" class="toast"></div>
-
-  <nav class="bottom">
-    <button id="nav-pipeline" class="active" onclick="switchTab('pipeline')">Jamie Sheet</button>
-    <button id="nav-today" onclick="switchTab('today')">Appts Dash</button>
-    <button id="nav-add" onclick="switchTab('add')">+ Lead</button>
-    <button id="nav-settings" onclick="switchTab('settings')">Settings</button>
-  </nav>
-
-  <dialog id="action-dialog">
-    <form method="dialog" id="dialog-form">
-      <div class="dlg-head" id="dlg-title">Action</div>
-      <div class="dlg-inner">
-        <div id="dlg-body"></div>
-        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
-          <button type="button" class="icon-btn" onclick="closeDialog()">Cancel</button>
-          <button type="submit" class="cmd-btn primary" id="dlg-submit">Save</button>
-        </div>
+  <!-- ========== ACTION SHEET ========== -->
+  <dialog class="sheet" id="sheet">
+    <form method="dialog" id="sheetForm">
+      <div class="sheet-head">
+        <b id="sheetTitle">Action<small id="sheetSub"></small></b>
+        <button type="button" class="x-btn" id="sheetX" aria-label="Close"></button>
+      </div>
+      <div class="sheet-body" id="sheetBody"></div>
+      <div class="sheet-foot">
+        <button type="button" class="btn" id="sheetCancel">Cancel</button>
+        <button type="submit" class="btn primary" id="sheetSubmit">Save</button>
       </div>
     </form>
   </dialog>
 
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
   <script>
-    const STORAGE_URL = "lghc_crm_api_url";
-    const STORAGE_KEY = "lghc_crm_api_key";
-    const ROLLUP_HIDDEN = new Set([
-      "bogus", "canceled opp.", "canceled order", "cold",
-      "credit decline", "dead", "paid", "returned",
-      "return", "appt. canceled", "supplies"
-    ]);
+  (() => {
+    "use strict";
 
-    let currentTab = "pipeline";
-    let allLeads = [];
-    let rollupActive = true;
+    /* ================= CONFIG ================= */
+    const STORE_URL = "lghc_crm_api_url";
+    const STORE_KEY = "lghc_crm_api_key";
+    const STORE_LEADS = "lghc_crm_leads_cache";
+    const STORE_COLLAPSED = "lghc_crm_collapsed";
 
+    const FUNNELS = ["Appt", "Phone Appt", "Lead", "Hot", "Quoted", "CGI", "Term Check", "Sold", "Awaiting Rebate", "Installed", "Dead"];
+    const PRODUCTS = ["WS", "System", "Furnace", "Boiler", "A/C", "Heat Pump", "Ductless", "Tankless", "WH", "Humidifier", "Filter", "Generator", "RO"];
+    const ROLLUP_HIDDEN = new Set(["bogus", "canceled opp.", "canceled order", "cold", "credit decline", "dead", "paid", "returned", "return", "appt. canceled", "supplies"]);
+    const SECTION_ORDER = ["Working", "Appointments", "3 Day Follow Up", "Tasks", "Installs"];
+    const SHEET_SECTION = { "WORKING": "Working", "APPOINTMENTS": "Appointments", "3 DAY FOLLOW UP": "3 Day Follow Up", "TASKS": "Tasks", "INSTALLS": "Installs" };
+    const TAB_TITLES = { today: "Today", pipeline: "Pipeline", add: "Add Lead", settings: "Settings" };
+    const SMS_QUICK = [
+      "Hi {first}, it's Jamie from LG Home Comfort.",
+      "Hi {first}, I'm on my way and should be there in about 15 minutes. — Jamie, LGHC",
+      "Hi {first}, just following up on your quote. Any questions I can answer? — Jamie, LGHC"
+    ];
+
+    /* ================= ICONS ================= */
+    const P = {
+      logo: '<path d="M4 11.5 12 5l8 6.5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="11" width="10" height="8.5" rx="1.5" fill="#fff"/><rect x="8.6" y="12.6" width="6.8" height="2" rx=".5" fill="#0c4a7d"/><circle cx="9.6" cy="16.8" r=".9" fill="#0c4a7d"/><circle cx="12" cy="16.8" r=".9" fill="#0c4a7d"/><circle cx="14.4" cy="16.8" r=".9" fill="#fbbf24"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+      list: '<path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/>',
+      plus: '<path d="M12 5v14M5 12h14"/>',
+      sync: '<path d="M21 12a9 9 0 0 1-15.5 6.2M3 12A9 9 0 0 1 18.5 5.8"/><path d="M18 2v4h-4M6 22v-4h4"/>',
+      car: '<path d="M5 17h14M6 17v2M18 17v2M3 13l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v4H3z"/><circle cx="7.5" cy="13.5" r="1"/><circle cx="16.5" cy="13.5" r="1"/>',
+      gear: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+      search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
+      refresh: '<path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/>',
+      left: '<path d="m15 18-6-6 6-6"/>',
+      right: '<path d="m9 18 6-6-6-6"/>',
+      down: '<path d="m6 9 6 6 6-6"/>',
+      x: '<path d="M18 6 6 18M6 6l12 12"/>',
+      phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+      text: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+      map: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+      note: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
+      edit: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/>',
+      mail: '<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 6-10 7L2 6"/>'
+    };
+    const icon = (name, size = 20) => name === "logo"
+      ? `<svg width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${P.logo}</svg>`
+      : `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ""}</svg>`;
+
+    /* ================= HELPERS ================= */
     const $ = id => document.getElementById(id);
     const pad = n => String(n).padStart(2, "0");
-    const todayStr = () => {
-      const d = new Date();
-      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const todayStr = () => ymd(new Date());
+    const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const parseYmd = s => {
+      const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || ""));
+      return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+    };
+    const firstName = name => String(name || "").trim().split(/\s+/)[0] || "";
+    const digits = s => String(s || "").replace(/\D/g, "");
+
+    const store = {
+      get(k, fallback = "") { try { const v = localStorage.getItem(k); return v === null ? fallback : v; } catch (_) { return fallback; } },
+      set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
     };
 
-    function showToast(msg, ms = 3500) {
-      const el = $("toast");
-      el.textContent = msg;
-      el.style.display = "block";
-      clearTimeout(showToast._t);
-      showToast._t = setTimeout(() => { el.style.display = "none"; }, ms);
+    function fmtDay(iso, withYear = false) {
+      const d = parseYmd(iso);
+      if (!d) return "";
+      const opts = { weekday: "short", month: "short", day: "numeric" };
+      if (withYear) opts.year = "numeric";
+      return d.toLocaleDateString("en-CA", opts);
     }
-
-    function getCfg() {
-      return {
-        url: (localStorage.getItem(STORAGE_URL) || "").trim(),
-        key: (localStorage.getItem(STORAGE_KEY) || "").trim()
-      };
+    function relDay(iso) {
+      const d = parseYmd(iso);
+      if (!d) return "";
+      const t = parseYmd(todayStr());
+      const diff = Math.round((d - t) / 86400000);
+      if (diff === 0) return "Today";
+      if (diff === 1) return "Tomorrow";
+      if (diff === -1) return "Yesterday";
+      return fmtDay(iso);
     }
-
-    function saveConfig() {
-      localStorage.setItem(STORAGE_URL, $("cfg-url").value.trim());
-      localStorage.setItem(STORAGE_KEY, $("cfg-key").value.trim());
-      showToast("Saved connection settings locally.");
-      loadLeads();
-    }
-
-    async function apiGet(params = {}) {
-      const { url, key } = getCfg();
-      if (!url || !key) {
-        switchTab("settings");
-        throw new Error("Enter your /exec URL and CRM_API_KEY in Settings.");
-      }
-      const u = new URL(url);
-      u.searchParams.set("apiKey", key);
-      Object.entries(params).forEach(([k, v]) => {
-        if (v !== undefined && v !== null) u.searchParams.set(k, String(v));
-      });
-      const res = await fetch(u.toString(), { method: "GET" });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || "API error");
-      return data;
-    }
-
-    async function apiPost(payload = {}) {
-      const { url, key } = getCfg();
-      if (!url || !key) {
-        switchTab("settings");
-        throw new Error("Enter your /exec URL and CRM_API_KEY in Settings.");
-      }
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ apiKey: key, ...payload })
-      });
-      const data = await res.json();
-      if (!data.ok) throw new Error(data.error || "API error");
-      return data;
-    }
-
-    async function testPing() {
-      try {
-        const d = await apiGet({ action: "ping" });
-        showToast("Connected: " + d.service);
-      } catch (e) {
-        showToast("Ping failed: " + e.message, 5000);
-      }
-    }
-
-    function switchTab(tab) {
-      currentTab = tab;
-      ["pipeline", "today", "add", "settings"].forEach(t => {
-        $("view-" + t).classList.toggle("active", t === tab);
-        $("nav-" + t).classList.toggle("active", t === tab);
-      });
-      if (tab === "pipeline" && !allLeads.length) loadLeads();
-      if (tab === "today") loadDashboard();
-    }
-
-    function toggleRollup() {
-      rollupActive = !rollupActive;
-      $("btn-rollup").textContent = rollupActive ? "☑ roll-up" : "☐ roll-up";
-      loadLeads();
-    }
-
-    function esc(s) {
-      return String(s ?? "").replace(/[&<>"']/g, c => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[c]));
-    }
-
-    function fmtDateShort(iso) {
-      if (!iso) return "";
-      const [y, m, d] = iso.split("-").map(Number);
-      const dt = new Date(y, m - 1, d);
-      if (isNaN(dt.getTime())) return iso;
-      const dow = dt.toLocaleDateString("en-US", { weekday: "short" });
-      const mon = dt.toLocaleDateString("en-US", { month: "short" });
-      return `${dow}\n${mon}, ${pad(d)}`;
-    }
-
-    function fmtTimeFrac(frac) {
+    function fmtTime(frac) {
       if (typeof frac !== "number" || isNaN(frac)) return "";
       const mins = Math.round(frac * 1440) % 1440;
-      const h24 = Math.floor(mins / 60);
-      const m = mins % 60;
-      const ap = h24 >= 12 ? "p" : "a";
-      const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
-      return `${h12}:${pad(m)} ${ap}`;
+      const h = Math.floor(mins / 60), m = mins % 60;
+      return `${h % 12 === 0 ? 12 : h % 12}:${pad(m)} ${h >= 12 ? "PM" : "AM"}`;
     }
-
+    function fracToInput(frac) {
+      if (typeof frac !== "number" || isNaN(frac)) return "";
+      const mins = Math.round(frac * 1440) % 1440;
+      return `${pad(Math.floor(mins / 60))}:${pad(mins % 60)}`;
+    }
+    function fmtPhoneInput(v) {
+      const x = digits(v).slice(0, 10).match(/(\d{0,3})(\d{0,3})(\d{0,4})/);
+      return !x[2] ? x[1] : `${x[1]}-${x[2]}${x[3] ? "-" + x[3] : ""}`;
+    }
     function statusClass(status) {
       const s = String(status || "").trim().toLowerCase();
-      if (s === "appt") return "tag-appt";
-      if (s === "phone appt") return "tag-phone-appt";
-      if (s === "hot") return "tag-hot";
-      if (s === "quoted") return "tag-quoted";
-      if (s === "cgi") return "tag-cgi";
-      if (s === "term check") return "tag-term";
-      if (s === "sold") return "tag-sold";
-      if (s === "installed") return "tag-installed";
-      if (s === "awaiting rebate") return "tag-rebate";
-      if (ROLLUP_HIDDEN.has(s)) return "tag-dead";
-      return "tag-default";
+      if (s === "appt") return "s-appt";
+      if (s === "phone appt") return "s-phone";
+      if (s === "hot") return "s-hot";
+      if (s === "quoted") return "s-quoted";
+      if (s === "cgi") return "s-cgi";
+      if (s === "term check") return "s-term";
+      if (s === "sold" || s === "funded") return "s-sold";
+      if (s === "installed") return "s-installed";
+      if (s === "awaiting rebate") return "s-rebate";
+      if (s === "lead") return "s-lead";
+      if (ROLLUP_HIDDEN.has(s)) return "s-dead";
+      return "";
+    }
+    const cleanAddr = a => String(a || "").replace(/\s*,?\s*(\r?\n|,)\s*/g, ", ").replace(/(,\s*)+/g, ", ").replace(/^[,\s]+|[,\s]+$/g, "");
+    const mapsUrl = addr => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr)}`;
+
+    let toastTimer;
+    function toast(msg, isErr = false, ms = 3200) {
+      const el = $("toast");
+      el.textContent = msg;
+      el.className = "toast show" + (isErr ? " err" : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.className = "toast" + (isErr ? " err" : ""); }, ms);
     }
 
-    function paymentClass(pay) {
-      const p = String(pay || "").trim().toLowerCase();
-      if (p === "cash") return "tag-cash";
-      if (p === "finance") return "tag-finance";
-      return "tag-default";
+    /* ================= API ================= */
+    const cfg = () => ({ url: store.get(STORE_URL).trim(), key: store.get(STORE_KEY).trim() });
+    const hasCfg = () => { const c = cfg(); return Boolean(c.url && c.key); };
+
+    async function readJson(res) {
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); }
+      catch (_) { throw new Error("The server didn't return data. Check the /exec URL and that the deployment is set to Anyone."); }
+      if (!data.ok) throw new Error(data.error || "Server error.");
+      return data;
+    }
+    async function apiGet(params = {}) {
+      const { url, key } = cfg();
+      if (!url || !key) throw new Error("NO_CONFIG");
+      const u = new URL(url);
+      u.searchParams.set("apiKey", key);
+      Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null) u.searchParams.set(k, String(v)); });
+      return readJson(await fetch(u.toString(), { method: "GET", redirect: "follow" }));
+    }
+    async function apiPost(payload = {}) {
+      const { url, key } = cfg();
+      if (!url || !key) throw new Error("NO_CONFIG");
+      return readJson(await fetch(url, {
+        method: "POST",
+        redirect: "follow",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ apiKey: key, ...payload })
+      }));
     }
 
-    function classifySection(lead) {
-      const s = String(lead.status || "").trim().toLowerCase();
-      if (lead.installDate || s === "sold" || s === "installed" || s === "awaiting rebate") return "Installs";
-      if (s === "appt" || s === "phone appt") return "Appointments";
-      if (lead.taskDate) return "Tasks";
-      return "Working";
+    /* ================= STATE ================= */
+    const state = {
+      tab: "today",
+      leads: [],
+      leadsLoaded: false,
+      rollup: true,
+      status: "all",
+      dashDate: todayStr(),
+      dash: null,
+      collapsed: new Set(JSON.parse(store.get(STORE_COLLAPSED, "[]") || "[]"))
+    };
+    try {
+      const cached = JSON.parse(store.get(STORE_LEADS, "null"));
+      if (cached && Array.isArray(cached.leads)) state.leads = cached.leads;
+    } catch (_) {}
+    const leadByRow = row => state.leads.find(l => l.row === Number(row));
+    const leadByName = name => {
+      const n = String(name || "").trim().toLowerCase();
+      return n ? state.leads.find(l => String(l.name).trim().toLowerCase() === n) : null;
+    };
+
+    /* ================= NAVIGATION ================= */
+    function openMenu(open) {
+      $("sideMenu").classList.toggle("open", open);
+      $("backdrop").classList.toggle("open", open);
+      $("menuBtn").setAttribute("aria-expanded", String(open));
+      $("sideMenu").setAttribute("aria-hidden", String(!open));
+    }
+    function switchTab(tab) {
+      state.tab = tab;
+      document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + tab));
+      document.querySelectorAll(".side-item[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
+      $("headTitle").textContent = TAB_TITLES[tab] || "CRM";
+      $("refreshBtn").style.visibility = (tab === "today" || tab === "pipeline") ? "visible" : "hidden";
+      $("addBtn").style.visibility = tab === "add" ? "hidden" : "visible";
+      openMenu(false);
+      window.scrollTo(0, 0);
+      if (tab === "today") loadDashboard();
+      if (tab === "pipeline") { renderPipeline(); if (!state.leadsLoaded) loadLeads(); }
+      if (tab === "add") setTimeout(() => $("fName").focus(), 220);
+      updateSub();
+    }
+    function updateSub() {
+      let sub = "CRM";
+      if (state.tab === "pipeline") sub = `${visibleLeads().length} ${state.rollup ? "active" : "total"} rows`;
+      if (state.tab === "today") sub = fmtDay(state.dashDate, true);
+      $("headSub").textContent = sub;
+    }
+    function setBusy(busy) {
+      $("refreshBtn").classList.toggle("spin", busy);
+    }
+    function noConfigBanner() {
+      return `<div class="banner">Connect the app to your CRM first.<br><button class="btn primary" data-goto="settings">Open Settings</button></div>`;
+    }
+    function errBanner(msg) {
+      if (msg === "NO_CONFIG") return noConfigBanner();
+      return `<div class="banner err">${esc(msg)}<br><button class="btn" data-retry="1">Try again</button></div>`;
     }
 
-    async function loadLeads() {
-      $("pipeline-container").innerHTML = `<div class="panel">Loading Jamie sheet...</div>`;
+    /* ================= TODAY ================= */
+    async function loadDashboard() {
+      const box = $("todayContainer");
+      renderDayNav();
+      if (!hasCfg()) { box.innerHTML = noConfigBanner(); $("stats").innerHTML = ""; return; }
+      if (!state.dash || state.dash.date !== state.dashDate) {
+        box.innerHTML = `<div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`;
+      }
+      setBusy(true);
       try {
-        const data = await apiGet({
-          action: "leads",
-          limit: 500,
-          rollup: rollupActive
-        });
-        allLeads = data.leads || [];
-        renderPipeline();
+        const want = state.dashDate;
+        const data = await apiGet({ action: "dashboard", date: want });
+        if (want !== state.dashDate) return;
+        state.dash = { date: want, sections: data.sections || [] };
+        renderDashboard();
+        if (!state.leadsLoaded) loadLeads(true);
       } catch (e) {
-        $("pipeline-container").innerHTML = `<div class="panel">${esc(e.message)}</div>`;
+        box.innerHTML = errBanner(e.message);
+      } finally {
+        setBusy(false);
       }
     }
-
-    function renderPipeline() {
-      const q = $("lead-q").value.trim().toLowerCase();
-      const stFilter = $("lead-status").value.toLowerCase();
-      const today = todayStr();
-
-      const filtered = allLeads.filter(l => {
-        const st = String(l.status || "").trim().toLowerCase();
-        if (rollupActive && stFilter === "all" && ROLLUP_HIDDEN.has(st)) return false;
-        if (stFilter !== "all" && st !== stFilter) return false;
-        if (!q) return true;
-        const hay = `${l.name} ${l.status} ${l.phone} ${l.email} ${l.addr} ${l.product} ${l.notes}`.toLowerCase();
-        return hay.includes(q);
-      });
-
-      const order = ["Working", "Appointments", "Tasks", "Installs"];
-      const buckets = { Working: [], Appointments: [], Tasks: [], Installs: [] };
-      filtered.forEach(l => buckets[classifySection(l)].push(l));
-
-      $("pipeline-container").innerHTML = order.map(secName => {
-        const rows = buckets[secName];
-        const rowsHtml = !rows.length
-          ? `<tr><td colspan="11" style="padding:10px;color:#6b7280;font-style:italic;">No rows in ${esc(secName)}</td></tr>`
-          : rows.map(l => {
-              const isToday = l.date === today || l.installDate === today || l.taskDate === today;
-              const mapsUrl = l.addr ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(l.addr)}` : "";
-              return `
-                <tr class="${isToday ? "is-today" : ""}">
-                  <td class="c-name">${esc(l.name)}</td>
-                  <td class="c-date">${esc(fmtDateShort(l.date)).replace("\n", "<br>")}</td>
-                  <td class="c-time">${esc(fmtTimeFrac(l.timeFraction))}</td>
-                  <td class="c-addr">${l.addr ? `<a href="${esc(mapsUrl)}" target="_blank" rel="noopener" style="color:#000;text-decoration:none;">${esc(l.addr)}</a>` : ""}</td>
-                  <td class="c-phone">${l.phone ? `<a href="tel:${esc(l.phone)}" style="color:#000;text-decoration:none;">${esc(l.phone)}</a>` : ""}</td>
-                  <td class="c-center">${l.phone ? `<button class="icon-btn sms" onclick="openSmsDialog(${l.row}, '${esc(l.name)}', '${esc(l.phone)}')">SMS</button>` : ""}</td>
-                  <td class="c-center"><span class="tag tag-web">${esc(l.type || "Web")}</span></td>
-                  <td class="c-center"><span class="tag ${statusClass(l.status)}">${esc(l.status || "—")}</span></td>
-                  <td class="c-center">${l.payment ? `<span class="tag ${paymentClass(l.payment)}">${esc(l.payment)}</span>` : ""}</td>
-                  <td class="c-center"><strong>${esc(l.product)}</strong></td>
-                  <td class="c-notes">
-                    <div>${esc(l.notes)}</div>
-                    <div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap;">
-                      <button class="icon-btn note" onclick="openNoteDialog(${l.row}, '${esc(l.name)}')">+ Note</button>
-                      <button class="icon-btn" onclick="openEditLead(${l.row})">Edit</button>
-                      ${l.email ? `<a class="icon-btn" href="mailto:${esc(l.email)}">Email</a>` : ""}
-                    </div>
-                  </td>
-                </tr>`;
-            }).join("");
-
-        return `
-          <div class="sheet-section">
-            <div class="navy-banner">
-              <span>${esc(secName)}</span>
-              <span class="navy-count">${rows.length}</span>
-            </div>
-            <div class="table-wrap">
-              <table class="lghc-grid">
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>date</th>
-                    <th>time</th>
-                    <th>address</th>
-                    <th>phone</th>
-                    <th>sms</th>
-                    <th>type</th>
-                    <th>funel</th>
-                    <th>$ method</th>
-                    <th>product</th>
-                    <th>Notes</th>
-                  </tr>
-                </thead>
-                <tbody>${rowsHtml}</tbody>
-              </table>
-            </div>
-          </div>`;
+    function renderDayNav() {
+      $("dashDate").value = state.dashDate;
+      $("dayLabel").textContent = relDay(state.dashDate);
+      $("daySub").textContent = fmtDay(state.dashDate, true);
+      $("dayToday").style.visibility = state.dashDate === todayStr() ? "hidden" : "visible";
+      updateSub();
+    }
+    function shiftDay(n) {
+      const d = parseYmd(state.dashDate);
+      d.setDate(d.getDate() + n);
+      state.dashDate = ymd(d);
+      loadDashboard();
+    }
+    function renderDashboard() {
+      const secs = (state.dash && state.dash.sections) || [];
+      const label = t => String(t || "").replace(/^Todays\s+/i, "");
+      $("stats").innerHTML = secs.map(s => `<div class="stat"><b>${(s.rows || []).length}</b><span>${esc(label(s.title))}</span></div>`).join("");
+      $("todayContainer").innerHTML = secs.map(sec => {
+        const rows = sec.rows || [];
+        const isOOT = /out of term/i.test(sec.title);
+        const body = rows.length
+          ? `<div class="grid">${rows.map(r => dashCard(r, isOOT)).join("")}</div>`
+          : `<div class="empty">${esc(sec.errorMsg || "Nothing here")}</div>`;
+        return `<div class="section"><div class="section-head"><h2>${esc(label(sec.title))}</h2><span class="count">${rows.length}</span></div>${body}</div>`;
       }).join("");
     }
+    function dashCard(r, isOOT) {
+      // Row shape from buildDashboardSections_: [name, date, time|age, phone, email, address, product, notes, rent, link]
+      const name = String(r[0] || "");
+      const lead = leadByName(name);
+      const phone = String(r[3] || "");
+      const email = String(r[4] || "");
+      const addr = cleanAddr(r[5]);
+      const product = String(r[6] || "");
+      const notes = String(r[7] || "");
+      const whenTop = isOOT ? "" : fmtTime(r[2]);
+      const age = isOOT ? String(r[2] || "").replace(/\n/g, " ") : "";
+      const rent = isOOT && r[8] !== "" && r[8] !== null ? `$${Number(r[8]).toFixed(2)}/mo` : "";
+      const pills = [
+        lead && lead.status ? `<span class="pill ${statusClass(lead.status)}">${esc(lead.status)}</span>` : "",
+        product ? `<span class="pill product">${esc(product)}</span>` : "",
+        rent && rent !== "$NaN/mo" ? `<span class="pill money">${esc(rent)}</span>` : ""
+      ].join("");
+      return `
+        <article class="card">
+          <div class="card-top">
+            <div class="card-name"><b>${esc(name)}</b>${age ? `<small>${esc(age)}</small>` : ""}</div>
+            ${whenTop ? `<div class="when today"><b>${esc(whenTop)}</b></div>` : ""}
+          </div>
+          ${pills ? `<div class="meta">${pills}</div>` : ""}
+          ${addr ? `<a class="addr" href="${esc(mapsUrl(addr))}" target="_blank" rel="noopener">${icon("map", 16)}<span>${esc(addr)}</span></a>` : ""}
+          ${notes ? `<div class="notes" data-expand="1">${esc(notes)}</div>` : ""}
+          ${actionRow({ row: lead ? lead.row : 0, name, phone, email, addr })}
+        </article>`;
+    }
 
-    async function loadDashboard() {
-      const dateVal = $("dash-date").value || todayStr();
-      $("dash-date").value = dateVal;
-      $("dashboard-container").innerHTML = `<div class="panel">Loading ${esc(dateVal)}...</div>`;
+    /* ================= PIPELINE ================= */
+    async function loadLeads(quiet = false) {
+      if (!hasCfg()) { if (!quiet) $("pipelineContainer").innerHTML = noConfigBanner(); return; }
+      if (!quiet && !state.leads.length) {
+        $("pipelineContainer").innerHTML = `<div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`;
+      }
+      setBusy(true);
       try {
-        const data = await apiGet({ action: "dashboard", date: dateVal });
-        const sections = data.sections || [];
-        $("dashboard-container").innerHTML = sections.map(sec => {
-          const rows = sec.rows || [];
-          const body = !rows.length
-            ? `<div style="padding:10px;color:#6b7280;font-style:italic;">${esc(sec.errorMsg || "None")}</div>`
-            : `<div class="table-wrap"><table class="lghc-grid">
-                <thead><tr><th>Name</th><th>Date</th><th>Time/Age</th><th>Phone</th><th>Address</th><th>Product</th><th>Notes</th></tr></thead>
-                <tbody>${rows.map(r => `
-                  <tr>
-                    <td class="c-name">${esc(r[0])}</td>
-                    <td class="c-date">${esc(String(r[1] || "").slice(0, 10))}</td>
-                    <td class="c-time">${typeof r[2] === "number" ? esc(fmtTimeFrac(r[2])) : esc(r[2])}</td>
-                    <td class="c-phone">${esc(r[3])}</td>
-                    <td class="c-addr">${esc(r[5])}</td>
-                    <td class="c-center"><strong>${esc(r[6])}</strong></td>
-                    <td class="c-notes">${esc(r[7])}</td>
-                  </tr>`).join("")}
-                </tbody>
-              </table></div>`;
-          return `
-            <div class="sheet-section">
-              <div class="navy-banner"><span>${esc(sec.title)}</span><span class="navy-count">${rows.length}</span></div>
-              ${body}
-            </div>`;
-        }).join("");
+        const data = await apiGet({ action: "leads", limit: 1000, rollup: false });
+        state.leads = data.leads || [];
+        state.leadsLoaded = true;
+        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+        if (state.tab === "pipeline") renderPipeline();
+        if (state.tab === "today" && state.dash) renderDashboard();
       } catch (e) {
-        $("dashboard-container").innerHTML = `<div class="panel">${esc(e.message)}</div>`;
+        if (!quiet && state.tab === "pipeline") {
+          if (state.leads.length) { renderPipeline(); toast(e.message === "NO_CONFIG" ? "Not connected" : e.message, true, 5000); }
+          else $("pipelineContainer").innerHTML = errBanner(e.message);
+        }
+      } finally {
+        setBusy(false);
       }
     }
-
-    function openNoteDialog(row, name) {
-      $("dlg-title").textContent = `⚡ Note for ${name}`;
-      $("dlg-body").innerHTML = `
-        <div class="field">
-          <label>New Note (dated automatically)</label>
-          <textarea id="dlg-note" rows="4" required placeholder="Enter note..."></textarea>
-        </div>`;
-      $("dlg-submit").textContent = "Save Note";
-      $("dialog-form").onsubmit = async ev => {
-        ev.preventDefault();
-        const note = $("dlg-note").value.trim();
-        if (!note) return;
-        closeDialog();
-        showToast("Saving note...");
-        try {
-          await apiPost({ action: "addNote", row, note });
-          showToast("Note saved.");
-          loadLeads();
-        } catch (e) { showToast("Error: " + e.message, 5000); }
-      };
-      $("action-dialog").showModal();
+    function sectionFor(l) {
+      if (SHEET_SECTION[l.section]) return SHEET_SECTION[l.section];
+      const s = String(l.status || "").trim().toLowerCase();
+      if (l.installDate || s === "sold" || s === "installed" || s === "awaiting rebate") return "Installs";
+      if (s === "appt" || s === "phone appt") return "Appointments";
+      if (l.taskDate) return "Tasks";
+      return "Working";
+    }
+    function visibleLeads() {
+      const q = $("leadQ").value.trim().toLowerCase();
+      const st = state.status;
+      return state.leads.filter(l => {
+        const s = String(l.status || "").trim().toLowerCase();
+        if (state.rollup && st === "all" && ROLLUP_HIDDEN.has(s)) return false;
+        if (st !== "all" && s !== st) return false;
+        if (!q) return true;
+        const qDigits = digits(q);
+        const hay = `${l.name} ${l.status} ${l.phone} ${l.email} ${l.addr} ${l.product} ${l.notes}`.toLowerCase();
+        return hay.includes(q) || (qDigits.length >= 3 && digits(l.phone).includes(qDigits));
+      });
+    }
+    function renderChips() {
+      const counts = {};
+      state.leads.forEach(l => { const s = String(l.status || "").trim(); if (s) counts[s.toLowerCase()] = (counts[s.toLowerCase()] || 0) + 1; });
+      const list = ["all", ...FUNNELS.map(f => f.toLowerCase())];
+      $("statusChips").innerHTML = list.map(s => {
+        const label = s === "all" ? "All" : FUNNELS.find(f => f.toLowerCase() === s);
+        const n = s === "all" ? "" : (counts[s] ? ` · ${counts[s]}` : "");
+        return `<button class="chip ${state.status === s ? "active" : ""}" data-status="${esc(s)}">${esc(label)}${n}</button>`;
+      }).join("");
+    }
+    function renderPipeline() {
+      renderChips();
+      const box = $("pipelineContainer");
+      if (!hasCfg() && !state.leads.length) { box.innerHTML = noConfigBanner(); return; }
+      if (!state.leads.length) return;
+      const rows = visibleLeads();
+      const buckets = {};
+      SECTION_ORDER.forEach(s => buckets[s] = []);
+      rows.forEach(l => (buckets[sectionFor(l)] || buckets.Working).push(l));
+      buckets.Appointments.sort((a, b) => (a.date || "").localeCompare(b.date || "") || ((a.timeFraction ?? 9) - (b.timeFraction ?? 9)));
+      buckets.Tasks.sort((a, b) => (b.taskDate || "").localeCompare(a.taskDate || ""));
+      const searching = $("leadQ").value.trim() !== "";
+      box.innerHTML = SECTION_ORDER.filter(s => buckets[s].length || !searching).map(sec => {
+        const list = buckets[sec];
+        const collapsed = state.collapsed.has(sec) && !searching;
+        return `
+          <div class="section ${collapsed ? "collapsed" : ""}" data-section="${esc(sec)}">
+            <button class="section-head" data-collapse="${esc(sec)}">
+              <h2>${esc(sec)}</h2><span class="count">${list.length}</span><span class="caret">${icon("down", 18)}</span>
+            </button>
+            ${list.length ? `<div class="grid">${list.map(leadCard).join("")}</div>` : `<div class="grid"><div class="empty">Nothing in ${esc(sec)}</div></div>`}
+          </div>`;
+      }).join("") || `<div class="empty">No matches.</div>`;
+      updateSub();
+    }
+    function leadCard(l) {
+      const today = todayStr();
+      const isToday = l.date === today || l.taskDate === today || l.installDate === today;
+      const sec = sectionFor(l);
+      let whenDate = l.date, whenLabel = "";
+      if (sec === "Tasks" && l.taskDate) { whenDate = l.taskDate; whenLabel = "Task"; }
+      if (sec === "Installs" && l.installDate) { whenDate = l.installDate; whenLabel = "Install"; }
+      const time = sec === "Appointments" || (!whenLabel && l.timeFraction !== null) ? fmtTime(l.timeFraction) : "";
+      const sub = [l.type, l.payment].filter(Boolean).join(" · ");
+      return `
+        <article class="card ${isToday ? "today" : ""}">
+          <div class="card-top">
+            <div class="card-name"><b>${esc(l.name)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</div>
+            ${whenDate ? `<div class="when ${whenDate === today ? "today" : ""}"><b>${esc(relDay(whenDate))}</b>${esc([whenLabel, time].filter(Boolean).join(" · "))}</div>` : ""}
+          </div>
+          <div class="meta">
+            ${l.status ? `<span class="pill ${statusClass(l.status)}">${esc(l.status)}</span>` : ""}
+            ${l.product ? `<span class="pill product">${esc(l.product)}</span>` : ""}
+            ${l.km !== "" && l.km !== null && l.km !== undefined && !isNaN(Number(l.km)) && Number(l.km) > 0 ? `<span class="pill product">${esc(Number(l.km).toFixed(1))} km</span>` : ""}
+          </div>
+          ${l.addr ? `<a class="addr" href="${esc(mapsUrl(cleanAddr(l.addr)))}" target="_blank" rel="noopener">${icon("map", 16)}<span>${esc(cleanAddr(l.addr))}</span></a>` : ""}
+          ${l.notes ? `<div class="notes" data-expand="1">${esc(l.notes)}</div>` : ""}
+          ${actionRow(l, true)}
+        </article>`;
+    }
+    function actionRow(l, withEdit = false) {
+      const ph = digits(l.phone);
+      const a = [];
+      if (ph) a.push(`<a class="act" href="tel:${esc(ph)}">${icon("phone")}Call</a>`);
+      if (ph) a.push(`<button class="act text" data-act="sms" data-row="${l.row || 0}" data-name="${esc(l.name)}" data-phone="${esc(l.phone)}">${icon("text")}Text</button>`);
+      if (l.row) a.push(`<button class="act note" data-act="note" data-row="${l.row}">${icon("note")}Note</button>`);
+      if (withEdit && l.row) a.push(`<button class="act" data-act="edit" data-row="${l.row}">${icon("edit")}Edit</button>`);
+      if (l.email) a.push(`<a class="act" href="mailto:${esc(l.email)}">${icon("mail")}Email</a>`);
+      return a.length ? `<div class="actions">${a.join("")}</div>` : "";
     }
 
-    function openSmsDialog(row, name, phone) {
-      $("dlg-title").textContent = `Text ${name} (${phone})`;
-      $("dlg-body").innerHTML = `
-        <div class="field">
-          <label>Message (sends via Pixel 9 / Pushbullet)</label>
-          <textarea id="dlg-sms" rows="3" required placeholder="Type text message..."></textarea>
-        </div>`;
-      $("dlg-submit").textContent = "Send SMS";
-      $("dialog-form").onsubmit = async ev => {
-        ev.preventDefault();
-        const message = $("dlg-sms").value.trim();
-        if (!message) return;
-        closeDialog();
-        showToast("Sending SMS...");
-        try {
-          await apiPost({ action: "sendSms", row, phone, message });
-          showToast("SMS delivered & logged.");
-          loadLeads();
-        } catch (e) { showToast("SMS error: " + e.message, 5000); }
-      };
-      $("action-dialog").showModal();
+    /* ================= ACTION SHEET ================= */
+    let sheetSubmit = null;
+    function openSheet({ title, sub = "", body, submit, onSubmit, focus }) {
+      $("sheetTitle").firstChild.nodeValue = title;
+      $("sheetSub").textContent = sub;
+      $("sheetBody").innerHTML = body;
+      $("sheetSubmit").textContent = submit;
+      $("sheetSubmit").disabled = false;
+      sheetSubmit = onSubmit;
+      $("sheet").showModal();
+      if (focus) setTimeout(() => { const el = $(focus); if (el) el.focus(); }, 60);
     }
+    function closeSheet() { $("sheet").close(); sheetSubmit = null; }
 
-    function openEditLead(row) {
-      const lead = allLeads.find(x => x.row === row);
+    function openNote(row) {
+      const lead = leadByRow(row);
       if (!lead) return;
-      $("dlg-title").textContent = `Edit ${lead.name}`;
-      $("dlg-body").innerHTML = `
-        <div class="row2">
-          <div class="field"><label>Funnel / Status</label><input id="ed-status" value="${esc(lead.status)}" /></div>
-          <div class="field"><label>Product</label><input id="ed-product" value="${esc(lead.product)}" /></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label>Date</label><input type="date" id="ed-date" value="${esc(lead.date)}" /></div>
-          <div class="field"><label>Phone</label><input id="ed-phone" value="${esc(lead.phone)}" /></div>
-        </div>
-        <div class="field"><label>Address</label><input id="ed-addr" value="${esc(lead.addr)}" /></div>`;
-      $("dlg-submit").textContent = "Update Row";
-      $("dialog-form").onsubmit = async ev => {
-        ev.preventDefault();
-        closeDialog();
-        showToast("Updating row...");
-        try {
-          await apiPost({
-            action: "updateLead",
-            row,
-            patch: {
-              status: $("ed-status").value.trim(),
-              product: $("ed-product").value.trim(),
-              date: $("ed-date").value,
-              phone: $("ed-phone").value.trim(),
-              addr: $("ed-addr").value.trim()
-            }
-          });
-          showToast("Updated.");
-          loadLeads();
-        } catch (e) { showToast("Error: " + e.message, 5000); }
-      };
-      $("action-dialog").showModal();
+      openSheet({
+        title: "Add note", sub: lead.name, submit: "Save note", focus: "dlgNote",
+        body: `<div class="field"><label for="dlgNote">Note (dated automatically)</label><textarea id="dlgNote" rows="5" placeholder="What happened?"></textarea></div>`,
+        onSubmit: async () => {
+          const note = $("dlgNote").value.trim();
+          if (!note) return false;
+          toast("Saving note…");
+          await apiPost({ action: "addNote", row: lead.row, note });
+          const stamp = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
+          lead.notes = `${stamp} - ${note}${lead.notes ? "\n" + lead.notes : ""}`;
+          toast("Note saved");
+          rerender();
+        }
+      });
+    }
+    function openSms(row, name, phone) {
+      const first = firstName(name);
+      openSheet({
+        title: "Text " + (first || "customer"), sub: phone, submit: "Send text", focus: "dlgSms",
+        body: `<div class="quick">${SMS_QUICK.map((t, i) => `<button type="button" class="chip" data-quick="${i}">${esc(t.replace("{first}", first).slice(0, 34))}…</button>`).join("")}</div>
+               <div class="field"><label for="dlgSms">Message (sends from your phone through Pushbullet)</label><textarea id="dlgSms" rows="5"></textarea></div>`,
+        onSubmit: async () => {
+          const message = $("dlgSms").value.trim();
+          if (!message) return false;
+          toast("Sending text…");
+          await apiPost({ action: "sendSms", row: Number(row) || 0, phone, message });
+          const lead = leadByRow(row);
+          if (lead) {
+            const stamp = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
+            lead.notes = `${stamp} - Sent Text: "${message}"${lead.notes ? "\n" + lead.notes : ""}`;
+          }
+          toast(row ? "Text sent and logged" : "Text sent");
+          rerender();
+        }
+      });
+      $("sheetBody").querySelectorAll("[data-quick]").forEach(b => b.addEventListener("click", () => {
+        $("dlgSms").value = SMS_QUICK[Number(b.dataset.quick)].replace("{first}", first);
+        $("dlgSms").focus();
+      }));
+    }
+    function optionList(list, current) {
+      const cur = String(current || "");
+      const all = cur && !list.some(x => x.toLowerCase() === cur.toLowerCase()) ? [cur, ...list] : list;
+      return all.map(x => `<option ${x.toLowerCase() === cur.toLowerCase() ? "selected" : ""}>${esc(x)}</option>`).join("");
+    }
+    function openEdit(row) {
+      const l = leadByRow(row);
+      if (!l) return;
+      openSheet({
+        title: "Edit", sub: `${l.name} · row ${l.row}`, submit: "Save changes",
+        body: `
+          <div class="field"><label for="edName">Name</label><input id="edName" value="${esc(l.name)}" /></div>
+          <div class="row2">
+            <div class="field"><label for="edStatus">Funnel</label><select id="edStatus">${optionList(FUNNELS, l.status)}</select></div>
+            <div class="field"><label for="edProduct">Product</label><select id="edProduct"><option value=""></option>${optionList(PRODUCTS, l.product)}</select></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="edDate">Appt date</label><input type="date" id="edDate" value="${esc(l.date)}" /></div>
+            <div class="field"><label for="edTime">Appt time</label><input type="time" id="edTime" value="${esc(fracToInput(l.timeFraction))}" /></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label for="edPhone">Phone</label><input type="tel" id="edPhone" value="${esc(l.phone)}" /></div>
+            <div class="field"><label for="edEmail">Email</label><input type="email" id="edEmail" value="${esc(l.email)}" /></div>
+          </div>
+          <div class="field"><label for="edAddr">Address</label><input id="edAddr" value="${esc(cleanAddr(l.addr))}" /></div>`,
+        onSubmit: async () => {
+          const next = {
+            name: $("edName").value.trim(), status: $("edStatus").value, product: $("edProduct").value,
+            date: $("edDate").value, time: $("edTime").value, phone: $("edPhone").value.trim(),
+            email: $("edEmail").value.trim(), addr: $("edAddr").value.trim()
+          };
+          const before = {
+            name: l.name, status: l.status, product: l.product, date: l.date, time: fracToInput(l.timeFraction),
+            phone: l.phone, email: l.email, addr: cleanAddr(l.addr)
+          };
+          const patch = {};
+          Object.keys(next).forEach(k => { if (String(next[k] || "") !== String(before[k] || "")) patch[k] = next[k]; });
+          if (!Object.keys(patch).length) { toast("No changes"); return; }
+          if ("name" in patch && !patch.name) { toast("Name can't be empty", true); return false; }
+          toast("Saving…");
+          await apiPost({ action: "updateLead", row: l.row, patch });
+          Object.assign(l, next);
+          if ("time" in patch) {
+            const m = /^(\d{1,2}):(\d{2})/.exec(next.time);
+            l.timeFraction = m ? (Number(m[1]) + Number(m[2]) / 60) / 24 : null;
+          }
+          toast("Saved to the Jamie sheet");
+          rerender();
+          loadLeads(true);
+        }
+      });
+    }
+    function rerender() {
+      store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+      if (state.tab === "pipeline") renderPipeline();
+      if (state.tab === "today") loadDashboard();
     }
 
-    function closeDialog() { $("action-dialog").close(); }
-
-    async function submitNewLead(ev) {
+    /* ================= ADD LEAD ================= */
+    function resetLeadForm() {
+      $("leadForm").reset();
+      $("fDate").value = todayStr();
+      $("fFunnel").innerHTML = optionList(FUNNELS, "Appt");
+      $("fProd").innerHTML = optionList(PRODUCTS, "WS");
+    }
+    let saveClose = false;
+    async function submitLead(ev) {
       ev.preventDefault();
-      const name = $("f-name").value.trim();
-      if (!name) return;
-      $("btn-save-lead").disabled = true;
-      showToast("Saving lead...");
+      const name = $("fName").value.trim();
+      if (!name) { $("fName").focus(); return; }
+      const btns = [$("saveNextBtn"), $("saveDoneBtn")];
+      btns.forEach(b => b.disabled = true);
+      toast("Saving lead…");
       try {
+        const notes = $("fNotes").value.trim();
+        const stamp = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
         await apiPost({
           action: "createLead",
           lead: {
-            name,
-            rawDate: $("f-date").value,
-            time: $("f-time").value,
-            phone: $("f-phone").value.trim(),
-            email: $("f-email").value.trim(),
-            addr: $("f-addr").value.trim(),
-            funnel: $("f-funnel").value,
-            prod: $("f-prod").value,
-            type: "Web",
-            notes: $("f-notes").value
+            name, rawDate: $("fDate").value, time: $("fTime").value,
+            phone: $("fPhone").value.trim(), email: $("fEmail").value.trim(), addr: $("fAddr").value.trim(),
+            funnel: $("fFunnel").value, prod: $("fProd").value, type: "Web",
+            notes: notes ? `${stamp} - ${notes}` : "",
+            closeAction: saveClose
           }
         });
-        $("lead-form").reset();
-        $("f-date").value = todayStr();
-        showToast("Lead added.");
-        switchTab("pipeline");
-        loadLeads();
+        toast(`${name} added`);
+        resetLeadForm();
+        state.leadsLoaded = false;
+        if (saveClose) switchTab("pipeline");
+        else { $("fName").focus(); loadLeads(true); }
       } catch (e) {
-        showToast("Error: " + e.message, 5000);
+        toast(e.message === "NO_CONFIG" ? "Connect in Settings first" : "Error: " + e.message, true, 6000);
       } finally {
-        $("btn-save-lead").disabled = false;
+        btns.forEach(b => b.disabled = false);
       }
     }
 
-    async function runAction(action, extra, busyMsg) {
-      showToast(busyMsg, 6000);
+    /* ================= TOOLS ================= */
+    async function runTool(action) {
+      openMenu(false);
+      const label = action === "sync" ? "Running Master Sync…" : "Calculating missing KMs…";
+      toast(label, false, 60000);
+      setBusy(true);
       try {
-        const res = await apiPost({ action, ...extra });
-        const msg = (res.result && res.result.msg) || `${action} complete.`;
-        showToast(msg, 4500);
-        loadLeads();
+        const res = await apiPost({ action });
+        const r = res.result;
+        const msg = (r && (r.msg || (typeof r === "string" ? r : ""))) || (action === "sync" ? "Sync complete" : "KMs updated");
+        toast(msg, false, 5000);
+        state.leadsLoaded = false;
+        if (state.tab === "pipeline") loadLeads(); else loadLeads(true);
       } catch (e) {
-        showToast("Error: " + e.message, 5000);
+        toast(e.message === "NO_CONFIG" ? "Connect in Settings first" : "Error: " + e.message, true, 6000);
+      } finally {
+        setBusy(false);
       }
     }
 
-    $("cfg-url").value = getCfg().url;
-    $("cfg-key").value = getCfg().key;
-    $("dash-date").value = todayStr();
-    $("f-date").value = todayStr();
-    loadLeads();
+    /* ================= SETTINGS ================= */
+    function updateFoot() {
+      const c = cfg();
+      $("sideFoot").textContent = c.url && c.key ? "Connected to your Apps Script" : "Not connected — open Settings";
+    }
+    async function testPing() {
+      const line = $("cfgStatus");
+      line.className = "status-line";
+      line.textContent = "Testing…";
+      try {
+        const d = await apiGet({ action: "ping" });
+        line.className = "status-line ok";
+        line.textContent = "Connected to " + (d.service || "CRM");
+        return true;
+      } catch (e) {
+        line.className = "status-line err";
+        line.textContent = e.message === "NO_CONFIG" ? "Enter both the URL and the key." : e.message;
+        return false;
+      }
+    }
+
+    /* ================= WIRING ================= */
+    function hydrateIcons(root = document) {
+      root.querySelectorAll("i[data-icon]").forEach(el => { el.outerHTML = icon(el.dataset.icon, 22); });
+    }
+    function init() {
+      $("logoMark").innerHTML = icon("logo", 30);
+      $("logoMark2").innerHTML = icon("logo", 30);
+      $("refreshBtn").innerHTML = icon("refresh", 18);
+      $("addBtn").innerHTML = icon("plus", 18) + "<span>Lead</span>";
+      $("dayPrev").innerHTML = icon("left", 18);
+      $("dayNext").innerHTML = icon("right", 18);
+      $("sheetX").innerHTML = icon("x", 18);
+      hydrateIcons();
+
+      $("menuBtn").addEventListener("click", () => openMenu(!$("sideMenu").classList.contains("open")));
+      $("backdrop").addEventListener("click", () => openMenu(false));
+      let touchX = null;
+      $("sideMenu").addEventListener("touchstart", e => { touchX = e.touches[0].clientX; }, { passive: true });
+      $("sideMenu").addEventListener("touchend", e => {
+        if (touchX !== null && touchX - e.changedTouches[0].clientX > 60) openMenu(false);
+        touchX = null;
+      });
+      document.querySelectorAll(".side-item[data-tab]").forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tab)));
+      document.querySelectorAll(".side-item[data-tool]").forEach(b => b.addEventListener("click", () => runTool(b.dataset.tool)));
+      document.addEventListener("keydown", e => { if (e.key === "Escape") openMenu(false); });
+
+      $("refreshBtn").addEventListener("click", () => {
+        if (state.tab === "today") loadDashboard();
+        if (state.tab === "pipeline") loadLeads();
+      });
+      $("addBtn").addEventListener("click", () => switchTab("add"));
+
+      $("dayPrev").addEventListener("click", () => shiftDay(-1));
+      $("dayNext").addEventListener("click", () => shiftDay(1));
+      $("dayToday").addEventListener("click", () => { state.dashDate = todayStr(); loadDashboard(); });
+      $("dayLabelWrap").addEventListener("click", e => {
+        e.preventDefault();
+        const inp = $("dashDate");
+        if (typeof inp.showPicker === "function") { try { inp.showPicker(); return; } catch (_) {} }
+        inp.focus(); inp.click();
+      });
+      $("dashDate").addEventListener("change", e => { if (e.target.value) { state.dashDate = e.target.value; loadDashboard(); } });
+
+      let qTimer;
+      $("leadQ").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(renderPipeline, 120); });
+      $("rollupBtn").addEventListener("click", () => {
+        state.rollup = !state.rollup;
+        $("rollupBtn").classList.toggle("on", state.rollup);
+        renderPipeline();
+      });
+
+      // Delegated clicks for dynamic content
+      document.addEventListener("click", e => {
+        const t = e.target.closest("[data-status],[data-collapse],[data-act],[data-expand],[data-goto],[data-retry]");
+        if (!t) return;
+        if (t.dataset.status !== undefined) { state.status = t.dataset.status; renderPipeline(); return; }
+        if (t.dataset.collapse !== undefined) {
+          const s = t.dataset.collapse;
+          state.collapsed.has(s) ? state.collapsed.delete(s) : state.collapsed.add(s);
+          store.set(STORE_COLLAPSED, JSON.stringify([...state.collapsed]));
+          t.closest(".section").classList.toggle("collapsed");
+          return;
+        }
+        if (t.dataset.expand !== undefined) { t.classList.toggle("open"); return; }
+        if (t.dataset.goto !== undefined) { switchTab(t.dataset.goto); return; }
+        if (t.dataset.retry !== undefined) { state.tab === "today" ? loadDashboard() : loadLeads(); return; }
+        const act = t.dataset.act;
+        if (act === "sms") openSms(t.dataset.row, t.dataset.name, t.dataset.phone);
+        if (act === "note") openNote(t.dataset.row);
+        if (act === "edit") openEdit(t.dataset.row);
+      });
+
+      $("sheetForm").addEventListener("submit", async e => {
+        e.preventDefault();
+        if (!sheetSubmit) return closeSheet();
+        $("sheetSubmit").disabled = true;
+        try {
+          const result = await sheetSubmit();
+          if (result === false) { $("sheetSubmit").disabled = false; return; }
+          closeSheet();
+        } catch (err) {
+          $("sheetSubmit").disabled = false;
+          toast(err.message === "NO_CONFIG" ? "Connect in Settings first" : "Error: " + err.message, true, 6000);
+        }
+      });
+      $("sheetCancel").addEventListener("click", closeSheet);
+      $("sheetX").addEventListener("click", closeSheet);
+
+      $("leadForm").addEventListener("submit", submitLead);
+      $("saveNextBtn").addEventListener("click", () => { saveClose = false; });
+      $("saveDoneBtn").addEventListener("click", () => { saveClose = true; });
+      $("fPhone").addEventListener("input", e => { e.target.value = fmtPhoneInput(e.target.value); });
+      resetLeadForm();
+
+      $("cfgUrl").value = cfg().url;
+      $("cfgKey").value = cfg().key;
+      $("saveCfgBtn").addEventListener("click", async () => {
+        store.set(STORE_URL, $("cfgUrl").value.trim());
+        store.set(STORE_KEY, $("cfgKey").value.trim());
+        updateFoot();
+        if (await testPing()) { state.leadsLoaded = false; setTimeout(() => switchTab("today"), 600); }
+      });
+      $("pingBtn").addEventListener("click", testPing);
+
+      updateFoot();
+      switchTab(hasCfg() ? "today" : "settings");
+    }
+
+    init();
+  })();
   </script>
 </body>
 </html>
