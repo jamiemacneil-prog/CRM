@@ -919,7 +919,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v26 · Dec 2";
+    const APP_VERSION = "v27 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1119,8 +1119,16 @@
     };
     try { state.options = JSON.parse(store.get(STORE_OPTIONS, "{}")) || {}; } catch (_) { state.options = {}; }
     const CHECKBOX_COLS = new Set(["Y", "Z", "AA"]);
+    // The server takes headers from rows 1–8 and can pick up a date (e.g. "Thu Jun, 25") instead of a name
+    const KNOWN_HEADERS = { W: "Install Date", X: "Task Date" };
+    const looksLikeDate = h => /^(mon|tue|wed|thu|fri|sat|sun)\b/i.test(h) || /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b.*\d/i.test(h) || /^\d{1,4}[\/-]\d{1,2}([\/-]\d{1,4})?$/.test(h);
     function normalizeColumns(cols) {
-      return (cols || []).map(c => CHECKBOX_COLS.has(c.col) ? Object.assign({}, c, { kind: "bool", editable: true }) : c);
+      return (cols || []).map(c => {
+        if (CHECKBOX_COLS.has(c.col)) c = Object.assign({}, c, { kind: "bool", editable: true });
+        const h = String(c.header || "").trim();
+        if (KNOWN_HEADERS[c.col] && (!h || h === c.col || looksLikeDate(h))) c = Object.assign({}, c, { header: KNOWN_HEADERS[c.col] });
+        return c;
+      });
     }
     try { state.columns = normalizeColumns(JSON.parse(store.get(STORE_COLUMNS, "[]")) || []); } catch (_) { state.columns = []; }
     try { const r = JSON.parse(store.get(STORE_RANGE, "{}")) || {}; state.from = r.from || ""; state.to = r.to || ""; state.fromText = r.fromText || ""; state.toText = r.toText || ""; } catch (_) {}
