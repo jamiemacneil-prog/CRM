@@ -807,7 +807,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v16 · Dec 2";
+    const APP_VERSION = "v17 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1174,13 +1174,15 @@
     // T..AA (before Notes = AB): Revenue, Comission, Paid, Install date, Task date, Sta/Inq/Pai.
     // Hidden on the Today screen to keep it compact; Pipeline shows them all.
     const extrasBefore = () => state.tab === "today" ? [] : state.columns.filter(c => colNum(c.col) < 28);
-    const extrasAfter = () => state.columns.filter(c => colNum(c.col) > 28);    // AG, AP
+    const onToday = () => state.tab === "today";
+    // AG (Bus KM), AP (Vehicle): hidden on the Today screen too, as is the Edit column
+    const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28);
     function tableStyle() {
       const widths = [170, 94, 190, 152, 116, 108, 108]
         .concat(extrasBefore().map(c => EXTRA_WIDTH[c.kind] || 110))
         .concat([300])
         .concat(extrasAfter().map(c => EXTRA_WIDTH[c.kind] || 110))
-        .concat([52]);
+        .concat(onToday() ? [] : [52]);
       const cols = widths.map((w, i) => i === 7 + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
       const minw = widths.reduce((a, b) => a + b, 0) + 10 * (widths.length - 1) + 24;
       return `--cols:${cols};--minw:${minw}px`;
@@ -1195,7 +1197,7 @@
         ${extrasBefore().map(xh).join("")}
         <div>Notes</div>
         ${extrasAfter().map(xh).join("")}
-        <div class="center">Edit</div>
+        ${onToday() ? "" : `<div class="center">Edit</div>`}
       </div>`;
     }
     function cellSelect(o, field, value, cls, list, label) {
@@ -1350,7 +1352,7 @@
             ${noteBtn}
           </div>
           <div class="c-ext c-ext2">${extrasAfter().map(c => extraCell(o, c)).join("")}</div>
-          <div class="c-tools">${tools}</div>
+          ${onToday() ? "" : `<div class="c-tools">${tools}</div>`}
         </div>`;
     }
 
