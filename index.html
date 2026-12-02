@@ -790,6 +790,24 @@
     .c-name .nm { flex: 1; min-width: 0; }
     .ltable .c-name .name-edit { flex: none; width: 28px; height: 28px; border-radius: 7px; background: #fff; border-color: #cbd5e1; color: #334155; }
     .ltable .c-name .name-edit:hover { background: #e2e8f0; }
+  
+    /* ---------- FLAT CELLS: no dropdown arrows, pills or boxes — still click to edit ---------- */
+    .ltable .lrow .pick { background: transparent !important; border: 0 !important; border-radius: 0; height: auto; width: 100%; box-shadow: none; }
+    .ltable .lrow .pick::after { display: none !important; }
+    .ltable .lrow .pick select { width: 100%; padding: 2px 2px !important; height: auto; min-height: 24px; border-radius: 3px; }
+    .ltable .lrow .pill { background: transparent !important; border: 0 !important; padding: 0 !important; height: auto; border-radius: 0; color: inherit; }
+    .ltable .lrow .cell-text, .ltable .lrow .cell-date {
+      background: transparent !important; border: 1px solid transparent !important; border-radius: 3px; box-shadow: none !important;
+    }
+    .ltable .lrow .pick select:hover, .ltable .lrow .cell-text:hover, .ltable .lrow .sd-field:hover > .cell-date { background: rgba(0, 0, 0, 0.06) !important; }
+    .ltable .lrow .pick select:focus, .ltable .lrow .cell-text:focus, .ltable .lrow .cell-date:focus {
+      outline: 2px solid #1a73e8 !important; outline-offset: -2px; background: #fff !important; color: #000;
+    }
+    html:not(.light) .ltable .lrow .pick select:focus, html:not(.light) .ltable .lrow .cell-text:focus { background: rgba(255, 255, 255, 0.95) !important; }
+    .ltable .lrow .sd-text.empty, .ltable .lrow .cell-text::placeholder { color: transparent; }   /* blank cells look blank, like the sheet */
+    .sd-text.empty { border: 0; padding: 0; margin: 0; background: none; border-radius: 0; text-align: center; }   /* not the dashed "Nothing here" box */
+    .ltable .lrow .money-in:has(.cell-text:placeholder-shown) > span { visibility: hidden; }   /* no "$" in empty money cells */
+    .ltable .lrow .c-funnel, .ltable .lrow .c-method, .ltable .lrow .c-prod, .ltable .lrow .c-type { align-items: stretch; }
   </style>
 </head>
 <body>
@@ -952,7 +970,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v33 · Dec 2";
+    const APP_VERSION = "v34 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
