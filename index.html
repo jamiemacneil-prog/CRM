@@ -657,6 +657,40 @@
     html.theme-jamie .lrow > .c-ext > .c-x { flex-direction: row; align-items: center; }
     html.theme-jamie .lrow > .c-ext > .c-x.k-bool { justify-content: center; }
     html.theme-jamie .lrow > div.c-when:not(.c-tags):not(.c-ext) { align-items: center; text-align: center; }
+  
+    /* ---------- "JAMIE" THEME, part 2: the sheet's own header, colours and blocks ---------- */
+    .hb-full { display: none; }
+    html.theme-jamie .lhead { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; min-height: 64px; }
+    html.theme-jamie .lhead > div { justify-content: flex-end; padding-bottom: 8px; border-left-color: #000; }
+    html.theme-jamie .lhead > div.center { align-items: center; text-align: center; }
+    /* Statused / Inquire / Paid: slanted labels on blue, like row 8 */
+    html.theme-jamie .lhead > .hb { background: #6d9eeb; color: #000; font-weight: 600; justify-content: center; align-items: center; padding: 4px 0; overflow: hidden; }
+    html.theme-jamie .lhead > .hb .hb-short { display: none; }
+    html.theme-jamie .lhead > .hb .hb-full { display: block; writing-mode: vertical-rl; transform: rotate(205deg); white-space: nowrap; font-size: 12px; }
+    html.theme-jamie .section-head h2 { text-transform: none; letter-spacing: 0; font-size: 19px; font-weight: 800; }
+    html.theme-jamie .section-head { padding: 10px 12px; }
+    /* Cream rows */
+    html.theme-jamie .ltable .lrow, html.theme-jamie .ltable .lrow:nth-child(odd) { background: #fdf6ee; }
+    html.theme-jamie .ltable .lrow:nth-child(even) { background: #ffffff; }
+    html.theme-jamie .ltable .lrow:hover { background: #f4ece2; }
+    html.theme-jamie .ltable .lrow.today { background: #fff2cc; }
+    html.theme-jamie .ltable .c-notes .notes { font-size: 12.5px; color: #000; }
+    /* Funnel / $ Method: the whole cell takes the sheet's colour */
+    html.theme-jamie .lrow .c-funnel[data-v] .pick, html.theme-jamie .lrow .c-method[data-v] .pick {
+      background: transparent !important; border: 0 !important; color: inherit !important; width: 100%; justify-content: center;
+    }
+    html.theme-jamie .lrow .c-funnel[data-v] .pick select, html.theme-jamie .lrow .c-method[data-v] .pick select { text-align: center; text-align-last: center; width: 100%; padding: 0 16px; }
+    html.theme-jamie .lrow .c-funnel[data-v="installed"] { background: #000; color: #fff; }
+    html.theme-jamie .lrow .c-funnel[data-v="quoted"] { background: #783f04; color: #fff; }
+    html.theme-jamie .lrow .c-funnel[data-v="cgi"] { background: #dd7e6b; color: #fff; }
+    html.theme-jamie .lrow .c-funnel[data-v="hot"] { background: #660000; color: #fff; }
+    html.theme-jamie .lrow .c-funnel[data-v="term check"] { background: #3c78d8; color: #fff; }
+    html.theme-jamie .lrow .c-funnel[data-v="appt"] { background: #1155cc; color: #fff; }
+    html.theme-jamie .lrow .c-method[data-v="finance"] { background: #000; color: #ffd966; }
+    html.theme-jamie .lrow .c-method[data-v="cash"] { background: #45818e; color: #fff; }
+    html.theme-jamie .lrow .c-funnel[data-v] select option, html.theme-jamie .lrow .c-method[data-v] select option { color: #000; background: #fff; }
+    /* Bus KM + Vehicle sit in their own block, with a grey gap, like AG:AP in the sheet */
+    html.theme-jamie .lhead > .x-AG, html.theme-jamie .lrow .c-x.x-AG { border-left: 16px solid #b5bbbf; box-shadow: inset 3px 0 0 #000; padding-left: 11px; }
   </style>
 </head>
 <body>
@@ -817,7 +851,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v19 · Dec 2";
+    const APP_VERSION = "v20 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1181,7 +1215,7 @@
       };
     }
     /* ---------- column layout (sheet order: … Product, T:AA, Notes, AG, AP) ---------- */
-    const EXTRA_WIDTH = { bool: 26, date: 108, time: 84, select: 116, currency: 104, number: 84, text: 132 };
+    const EXTRA_WIDTH = { bool: 26, date: 108, time: 84, select: 116, currency: 104, number: 104, text: 132 };
     const colNum = letters => String(letters).split("").reduce((a, c) => a * 26 + (c.charCodeAt(0) - 64), 0);
     // T..AA (before Notes = AB): Revenue, Comission, Paid, Install date, Task date, Sta/Inq/Pai.
     // Hidden on the Today screen to keep it compact; Pipeline shows them all.
@@ -1201,8 +1235,8 @@
     }
     function tableHead(whenLabel = "Date", funnelLabel = "Funnel", methodLabel = "$ Method") {
       const xh = c => c.kind === "bool"
-        ? `<div class="center hb" title="${esc(c.header || c.col)} (column ${esc(c.col)})">${esc(String(c.header || c.col).slice(0, 3))}</div>`
-        : `<div title="Column ${esc(c.col)}">${esc(c.header || c.col)}</div>`;
+        ? `<div class="center hb x-${esc(c.col)}" title="${esc(c.header || c.col)} (column ${esc(c.col)})"><span class="hb-short">${esc(String(c.header || c.col).slice(0, 3))}</span><span class="hb-full">${esc(c.header || c.col)}</span></div>`
+        : `<div class="x-${esc(c.col)}" title="Column ${esc(c.col)}">${esc(c.header || c.col)}</div>`;
       return `<div class="lhead" aria-hidden="true">
         <div>Name</div><div>${esc(whenLabel)}</div><div>Address</div>
         <div class="center">Contact</div><div>${esc(funnelLabel)}</div><div>${esc(methodLabel)}</div><div>Product</div>
@@ -1258,7 +1292,7 @@
         const t = fmtExtra(c, v);
         body = t ? `<span class="xval${c.kind === "text" ? " clamp" : ""}" title="${esc(t)}">${esc(t)}</span>` : `<span class="dim">—</span>`;
       }
-      return `<div class="c-x k-${c.kind}${has && (v === "" || v === false || String(v).toUpperCase() === "FALSE") ? " is-empty" : ""}">${label}${body}</div>`;
+      return `<div class="c-x k-${c.kind} x-${esc(c.col)}${has && (v === "" || v === false || String(v).toUpperCase() === "FALSE") ? " is-empty" : ""}">${label}${body}</div>`;
     }
     async function onCellChange(el) {
       const row = Number(el.dataset.row);
@@ -1354,8 +1388,8 @@
           <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span>${esc(o.addr)}</span></a>` : `<span class="dim">—</span>`}</div>
           <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
           <div class="c-tags">
-            <div class="c-funnel">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "status", o.status, statusClass(o.status))}</div>
-            <div class="c-method">${method}</div>
+            <div class="c-funnel" data-v="${esc(String(o.status || "").trim().toLowerCase())}">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "status", o.status, statusClass(o.status))}</div>
+            <div class="c-method" data-v="${esc(String(o.payment || "").trim().toLowerCase())}">${method}</div>
             <div class="c-prod">${cellSelect(o, "product", o.product, "product")}</div>
           </div>
           <div class="c-ext c-ext1">${extrasBefore().map(c => extraCell(o, c)).join("")}</div>
@@ -2381,6 +2415,8 @@
       });
       document.addEventListener("change", e => {
         if (e.target.matches && e.target.matches(".sd-field > input.cell-date")) paintSheetDay(e.target);
+        const cell = e.target.matches && e.target.matches("select.cell-select") && e.target.closest("[data-v]");
+        if (cell) cell.dataset.v = String(e.target.value || "").trim().toLowerCase();
       });
       $("dFrom").addEventListener("change", e => setRange(e.target.value, state.to));
       $("dTo").addEventListener("change", e => setRange(state.from, e.target.value));
