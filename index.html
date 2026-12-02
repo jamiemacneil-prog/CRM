@@ -783,6 +783,13 @@
     .pipe-tools .chips { margin-bottom: 0; padding-bottom: 12px; }
     #view-pipeline .pipe-head-wrap { top: calc(var(--app-head-h, 64px) + var(--pipe-tools-h, 0px)); }
     @media (max-width: 700px) { .pipe-tools { position: static; margin-top: 0; padding-top: 0; } }
+  
+    /* Edit button sits inside the Name cell, on the right */
+    .lrow > .c-name { display: flex; flex-direction: row; align-items: center; gap: 6px; }
+    html.theme-jamie .lrow > div.c-name:not(.c-tags):not(.c-ext) { flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; padding-right: 6px; }
+    .c-name .nm { flex: 1; min-width: 0; }
+    .ltable .c-name .name-edit { flex: none; width: 28px; height: 28px; border-radius: 7px; background: #fff; border-color: #cbd5e1; color: #334155; }
+    .ltable .c-name .name-edit:hover { background: #e2e8f0; }
   </style>
 </head>
 <body>
@@ -945,7 +952,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v32 · Dec 2";
+    const APP_VERSION = "v33 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1331,7 +1338,7 @@
     }
     /* ---------- column layout (sheet order: … Product, T:AA, Notes, AG, AP) ---------- */
     const EXTRA_WIDTH = { bool: 26, date: 70, time: 84, select: 116, currency: 70, number: 104, text: 132 };   // revenue/comission/paid + install/task dates: 70px
-    const COL_WIDTH = { AG: 62 };   // Bus KM: room for a 3-digit number
+    const COL_WIDTH = { AG: 62, AP: 62 };   // Bus KM: room for a 3-digit number; Vehicle the same
     const colWidth = c => COL_WIDTH[c.col] || EXTRA_WIDTH[c.kind] || 110;
     const colNum = letters => String(letters).split("").reduce((a, c) => a * 26 + (c.charCodeAt(0) - 64), 0);
     // T..AA (before Notes = AB): Revenue, Comission, Paid, Install date, Task date, Sta/Inq/Pai.
@@ -1344,8 +1351,7 @@
       const widths = [170, 94, 190, 152, 70, 70, 70, 70]   // Name, Date, Address, Contact, Type, Funnel, $ Method, Product
         .concat(extrasBefore().map(colWidth))
         .concat([300])
-        .concat(extrasAfter().map(colWidth))
-        .concat(onToday() ? [] : [52]);
+        .concat(extrasAfter().map(colWidth));
       const cols = widths.map((w, i) => i === 8 + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
       const minw = widths.reduce((a, b) => a + b, 0) + 10 * (widths.length - 1) + 24;
       return `--cols:${cols};--minw:${minw}px`;
@@ -1360,7 +1366,6 @@
         ${extrasBefore().map(xh).join("")}
         <div>Notes</div>
         ${extrasAfter().map(xh).join("")}
-        ${onToday() ? "" : `<div class="center">Edit</div>`}
       </div>`;
     }
     function cellSelect(o, field, value, cls, list, label) {
@@ -1505,7 +1510,7 @@
         ? `<button class="note-add" data-act="note" data-row="${o.row}" aria-label="Add note for ${esc(o.name)}">${icon("note", 14)}<span>Note</span></button>`
         : "";
       const tools = o.row && o.canEdit
-        ? `<button class="ibtn" data-act="edit" data-row="${o.row}" aria-label="Edit ${esc(o.name)}" title="Edit">${icon("edit", 18)}</button>`
+        ? `<button class="ibtn name-edit" data-act="edit" data-row="${o.row}" aria-label="Edit ${esc(o.name)}" title="Edit">${icon("edit", 15)}</button>`
         : "";
       const method = o.paymentIsMoney
         ? (o.payment ? `<span class="pill money">${esc(o.payment)}</span>` : `<span class="dim">—</span>`)
@@ -1514,7 +1519,7 @@
           : (o.payment ? `<span class="xval">${esc(o.payment)}</span>` : `<span class="dim">—</span>`));
       return `
         <div class="lrow ${o.today ? "today" : ""}">
-          <div class="c-name"><b>${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>
+          <div class="c-name"><div class="nm"><b>${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>${onToday() ? "" : tools}</div>
           <div class="c-when ${o.whenToday ? "is-today" : ""}"><b title="${esc(o.whenTop)}">${o.whenHtml || esc(o.whenTop)}</b>${o.whenSub ? `<span>${esc(o.whenSub)}</span>` : ""}</div>
           <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span>${esc(o.addr)}</span></a>` : `<span class="dim">—</span>`}</div>
           <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
@@ -1530,7 +1535,6 @@
             ${noteBtn}
           </div>
           <div class="c-ext c-ext2">${extrasAfter().map(c => extraCell(o, c)).join("")}</div>
-          ${onToday() ? "" : `<div class="c-tools">${tools}</div>`}
         </div>`;
     }
 
