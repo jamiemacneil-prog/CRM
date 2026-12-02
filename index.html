@@ -734,8 +734,8 @@
     /* ---------- 50px ROWS (click a row to expand it) ---------- */
     @media (min-width: 701px) {
       .ltable .lrow { cursor: pointer; }
-      .ltable .lrow:not(.open) { height: 50px; min-height: 50px; padding-top: 0; padding-bottom: 0; overflow: hidden; }
-      .ltable .lrow:not(.open) > div, .ltable .lrow:not(.open) > .c-tags > div, .ltable .lrow:not(.open) > .c-ext > div { max-height: 50px; overflow: hidden; }
+      .ltable .lrow:not(.open) { height: 50px; min-height: 50px; padding-top: 0; padding-bottom: 0; overflow: clip; }
+      .ltable .lrow:not(.open) > div, .ltable .lrow:not(.open) > .c-tags > div, .ltable .lrow:not(.open) > .c-ext > div { max-height: 50px; overflow: clip; }
       .ltable .lrow.open { box-shadow: inset 0 0 0 2px var(--accent); }
       .lrow:not(.open) .c-name b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .lrow:not(.open) .c-when b { font-size: 11.5px; line-height: 1.1; }
@@ -746,7 +746,7 @@
       .lrow:not(.open) .ibtn svg { width: 15px; height: 15px; }
       .lrow:not(.open) .c-notes { flex-direction: row; align-items: center; gap: 8px; }
       .lrow:not(.open) .c-notes .notes { flex: 1; min-width: 0; -webkit-line-clamp: 2; font-size: 12px; line-height: 1.25; }
-      .lrow:not(.open) .note-add { flex: none; height: 26px; padding: 0 8px; order: -1; }
+      .lrow:not(.open) .note-add { flex: none; height: 26px; padding: 0 8px; order: 1; margin-left: auto; }
       .lrow:not(.open) .c-notes .notes { align-self: center; }
       .lrow:not(.open) .cell-date, .lrow:not(.open) .cell-text, .lrow:not(.open) .pick { max-height: 34px; }
       html.theme-jamie .ltable .lrow:not(.open) > div:not(.c-tags):not(.c-ext),
@@ -759,6 +759,10 @@
     /* $ Method is a plain text box */
     .lrow .c-method .pay-text { width: 100%; height: 28px; padding: 0 1px; font-size: 11px; font-weight: 600; letter-spacing: -0.1px; text-align: center; border-radius: 6px; }
     html.theme-jamie .lrow .c-method[data-v]:not([data-v=""]) .pay-text { background: transparent; border-color: transparent; color: inherit; }
+  
+    /* Note button on the right side of the Notes column */
+    .ltable .c-notes .note-add { align-self: flex-end; position: sticky; right: 8px; z-index: 1; }
+    .ltable .lrow:not(.open) .c-notes .note-add { align-self: center; }
   </style>
 </head>
 <body>
@@ -919,7 +923,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v27 · Dec 2";
+    const APP_VERSION = "v28 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
