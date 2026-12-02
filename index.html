@@ -945,7 +945,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v31 · Dec 2";
+    const APP_VERSION = "v32 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1542,15 +1542,13 @@
       }
       setBusy(true);
       try {
-        const wantRollup = state.rollup;
-        const data = await apiGet({ action: "leads", rollup: wantRollup });
-        if (wantRollup !== state.rollup) return;
+        const data = await apiGet({ action: "leads", rollup: false });   // everyone; Roll-up only hides on screen
         state.leads = data.leads || [];
         state.leadsLoaded = true;
         if (data.options) { state.options = data.options; store.set(STORE_OPTIONS, JSON.stringify(data.options)); }
         if (data.dateRange) applySheetRange(data.dateRange);
         if (Array.isArray(data.columns)) { state.columns = normalizeColumns(data.columns); store.set(STORE_COLUMNS, JSON.stringify(state.columns)); }
-        if (wantRollup) store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
         if (state.tab === "pipeline") renderPipeline();
         if (state.tab === "today" && state.dash) renderDashboard();
       } catch (e) {
@@ -1583,7 +1581,11 @@
     function renderChips() {
       const counts = {};
       state.leads.forEach(l => { const s = String(l.status || "").trim(); if (s) counts[s.toLowerCase()] = (counts[s.toLowerCase()] || 0) + 1; });
-      const funnels = opts("status");
+      const funnels = opts("status").slice();
+      const known = new Set(funnels.map(f => f.toLowerCase()));
+      const extra = new Map();
+      state.leads.forEach(l => { const s = String(l.status || "").trim(); if (s && !known.has(s.toLowerCase()) && !extra.has(s.toLowerCase())) extra.set(s.toLowerCase(), s); });
+      funnels.push(...[...extra.values()].sort((a, b) => a.localeCompare(b)));
       const list = ["all", ...funnels.map(f => f.toLowerCase())];
       $("statusChips").innerHTML = list.map(s => {
         const label = s === "all" ? "All" : funnels.find(f => f.toLowerCase() === s);
@@ -2499,7 +2501,6 @@
         state.rollup = !state.rollup;
         $("rollupBtn").classList.toggle("on", state.rollup);
         renderPipeline();
-        loadLeads();
       });
 
       // Rows are 50px; clicking an empty part of a row expands / collapses it
