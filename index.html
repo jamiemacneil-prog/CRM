@@ -763,6 +763,12 @@
     /* Note button on the right side of the Notes column */
     .ltable .c-notes .note-add { align-self: flex-end; position: sticky; right: 8px; z-index: 1; }
     .ltable .lrow:not(.open) .c-notes .note-add { align-self: center; }
+  
+    /* Today: each table's header row stays frozen at the top while scrolling through that section */
+    .ltable.today-head { margin-bottom: 0; }
+    html.theme-jamie .ltable.today-head { margin-bottom: 0; border-bottom: 0; }
+    html.theme-jamie #view-today .ltable.today-body { border-top: 0; }
+    @media (max-width: 700px) { .ltable.today-body .lhead { display: none; } }
   </style>
 </head>
 <body>
@@ -923,7 +929,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v28 · Dec 2";
+    const APP_VERSION = "v29 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1227,6 +1233,7 @@
     }
     function renderDashboard() {
       ensurePaymentList();
+      document.documentElement.style.setProperty("--app-head-h", (document.querySelector("header.app-head") || {}).offsetHeight + "px");
       const secs = (state.dash && state.dash.sections) || [];
       const label = t => String(t || "").replace(/^Todays\s+/i, "");
       $("stats").innerHTML = secs.map(s => `<div class="stat"><b>${(s.rows || []).length}</b><span>${esc(label(s.title))}</span></div>`).join("");
@@ -1234,7 +1241,7 @@
         const rows = sec.rows || [];
         const isOOT = /out of term/i.test(sec.title);
         const body = rows.length
-          ? `<div class="ltable" style="${tableStyle()}">${tableHead(isOOT ? "Age" : "Date", "Funnel", isOOT ? "Rent" : "$ Method")}${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
+          ? `<div class="ltable pipe-head today-head" style="${tableStyle()}">${tableHead(isOOT ? "Age" : "Date", "Funnel", isOOT ? "Rent" : "$ Method")}</div><div class="ltable today-body" style="${tableStyle()}">${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
           : `<div class="empty">${esc(sec.errorMsg || "Nothing here")}</div>`;
         return `<div class="section"><div class="section-head"><h2>${esc(label(sec.title))}</h2><span class="count">${rows.length}</span></div>${body}</div>`;
       }).join("") + datalistsHtml();
