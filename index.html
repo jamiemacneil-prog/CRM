@@ -312,7 +312,7 @@
       font-size: 11px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: var(--muted);
       min-height: 36px; padding-top: 6px; padding-bottom: 6px; line-height: 1.2;
     }
-    .lhead > div { overflow-wrap: anywhere; }
+    .lhead > div { overflow-wrap: normal; word-break: normal; white-space: normal; hyphens: none; }   /* headers wrap on spaces */
     .lhead .center { text-align: center; }
     .lrow { position: relative; min-height: 64px; padding-top: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
     .lrow:last-child { border-bottom: 0; }
@@ -691,6 +691,11 @@
     html.theme-jamie .lrow .c-funnel[data-v] select option, html.theme-jamie .lrow .c-method[data-v] select option { color: #000; background: #fff; }
     /* Bus KM + Vehicle sit in their own block, with a grey gap, like AG:AP in the sheet */
     html.theme-jamie .lhead > .x-AG, html.theme-jamie .lrow .c-x.x-AG { border-left: 16px solid #b5bbbf; box-shadow: inset 3px 0 0 #000; padding-left: 11px; }
+  
+    /* Bus KM: compact 3-digit box */
+    .lrow .c-x.x-AG .cell-text { width: 100%; padding-left: 4px; padding-right: 4px; text-align: center; }
+    html.theme-jamie .lhead > .x-AG, html.theme-jamie .lrow .c-x.x-AG { border-left-width: 12px; padding-left: 6px; padding-right: 4px; }
+    .cell-date { padding: 0 2px; }
   </style>
 </head>
 <body>
@@ -851,7 +856,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v20 · Dec 2";
+    const APP_VERSION = "v21 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -1215,7 +1220,9 @@
       };
     }
     /* ---------- column layout (sheet order: … Product, T:AA, Notes, AG, AP) ---------- */
-    const EXTRA_WIDTH = { bool: 26, date: 108, time: 84, select: 116, currency: 104, number: 104, text: 132 };
+    const EXTRA_WIDTH = { bool: 26, date: 94, time: 84, select: 116, currency: 104, number: 104, text: 132 };   // date = same as the Date column
+    const COL_WIDTH = { AG: 62 };   // Bus KM: room for a 3-digit number
+    const colWidth = c => COL_WIDTH[c.col] || EXTRA_WIDTH[c.kind] || 110;
     const colNum = letters => String(letters).split("").reduce((a, c) => a * 26 + (c.charCodeAt(0) - 64), 0);
     // T..AA (before Notes = AB): Revenue, Comission, Paid, Install date, Task date, Sta/Inq/Pai.
     // Hidden on the Today screen to keep it compact; Pipeline shows them all.
@@ -1225,9 +1232,9 @@
     const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28);
     function tableStyle() {
       const widths = [170, 94, 190, 152, 116, 108, 108]
-        .concat(extrasBefore().map(c => EXTRA_WIDTH[c.kind] || 110))
+        .concat(extrasBefore().map(colWidth))
         .concat([300])
-        .concat(extrasAfter().map(c => EXTRA_WIDTH[c.kind] || 110))
+        .concat(extrasAfter().map(colWidth))
         .concat(onToday() ? [] : [52]);
       const cols = widths.map((w, i) => i === 7 + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
       const minw = widths.reduce((a, b) => a + b, 0) + 10 * (widths.length - 1) + 24;
