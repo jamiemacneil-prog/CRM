@@ -415,6 +415,15 @@
     .date-range label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
     .date-range input { height: 34px; border: 0; background: transparent; font-size: 14px; color: var(--ink); color-scheme: dark; width: 132px; outline: none; }
     .date-range .dash { color: var(--muted); padding: 0 2px; }
+    /* Show the sheet's own C2:C3 text on top of the native picker (taps still reach the picker) */
+    .date-range .dr-field { position: relative; display: flex; align-items: center; min-width: 0; }
+    .date-range .dr-text { position: absolute; inset: 0 22px 0 0; display: flex; align-items: center; font-size: 14px; color: var(--ink); pointer-events: none; white-space: nowrap; overflow: hidden; }
+    .date-range .dr-field.shown input { color: transparent; cursor: pointer; }
+    .date-range .dr-field.shown input::-webkit-datetime-edit { color: transparent; }
+    /* While the field is focused (typing a date on a computer), show the real input instead */
+    .date-range .dr-field.shown:focus-within input, .date-range .dr-field.shown:focus-within input::-webkit-datetime-edit { color: var(--ink); }
+    .date-range .dr-field:focus-within .dr-text { visibility: hidden; }
+    @media (max-width: 760px) { .date-range .dr-field { flex: 1; } }
     .x-mini { width: 32px; height: 32px; border-radius: 8px; border: 0; background: transparent; color: var(--muted); display: grid; place-items: center; visibility: hidden; }
     .date-range.has .x-mini { visibility: visible; }
     header .date-range { display: none; height: 42px; flex: none; }
@@ -589,9 +598,9 @@
         <span class="logo-mark" id="logoMark"></span>
       </button>
 <div class="date-range" id="dateRange" title="Same as Jamie!C2:C3 — shows rows with an appointment date between these dates">
-          <label for="dFrom">From</label><input type="date" id="dFrom" />
+          <label for="dFrom">From</label><span class="dr-field"><input type="date" id="dFrom" /><span class="dr-text" id="dFromText"></span></span>
           <span class="dash">–</span>
-          <label for="dTo">To</label><input type="date" id="dTo" />
+          <label for="dTo">To</label><span class="dr-field"><input type="date" id="dTo" /><span class="dr-text" id="dToText"></span></span>
           <button class="x-mini" id="dClear" aria-label="Clear dates" title="Clear dates"></button>
         </div>
       <div class="head-title">
@@ -727,7 +736,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v9 · Dec 2";
+    const APP_VERSION = "v11 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
@@ -902,7 +911,9 @@
       options: {},
       columns: [],
       from: "",
-      to: ""
+      to: "",
+      fromText: "",   // Jamie!C2 exactly as the sheet displays it
+      toText: ""      // Jamie!C3 exactly as the sheet displays it
     };
     try { state.options = JSON.parse(store.get(STORE_OPTIONS, "{}")) || {}; } catch (_) { state.options = {}; }
     const CHECKBOX_COLS = new Set(["Y", "Z", "AA"]);
@@ -910,7 +921,7 @@
       return (cols || []).map(c => CHECKBOX_COLS.has(c.col) ? Object.assign({}, c, { kind: "bool", editable: true }) : c);
     }
     try { state.columns = normalizeColumns(JSON.parse(store.get(STORE_COLUMNS, "[]")) || []); } catch (_) { state.columns = []; }
-    try { const r = JSON.parse(store.get(STORE_RANGE, "{}")) || {}; state.from = r.from || ""; state.to = r.to || ""; } catch (_) {}
+    try { const r = JSON.parse(store.get(STORE_RANGE, "{}")) || {}; state.from = r.from || ""; state.to = r.to || ""; state.fromText = r.fromText || ""; state.toText = r.toText || ""; } catch (_) {}
     const opts = key => (state.options[key] && state.options[key].length ? state.options[key] : DEFAULT_OPTIONS[key]);
     try {
       const cached = JSON.parse(store.get(STORE_LEADS, "null"));
@@ -1265,9 +1276,7 @@
         state.leads = data.leads || [];
         state.leadsLoaded = true;
         if (data.options) { state.options = data.options; store.set(STORE_OPTIONS, JSON.stringify(data.options)); }
-        if (data.dateRange && (data.dateRange.from !== state.from || data.dateRange.to !== state.to)) {
-          setRange(data.dateRange.from, data.dateRange.to, true);
-        }
+        if (data.dateRange) applySheetRange(data.dateRange);
         if (Array.isArray(data.columns)) { state.columns = normalizeColumns(data.columns); store.set(STORE_COLUMNS, JSON.stringify(state.columns)); }
         if (wantRollup) store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
         if (state.tab === "pipeline") renderPipeline();
@@ -1599,18 +1608,52 @@
       document.documentElement.classList.toggle("light", light);
       store.set(STORE_THEME, light ? "light" : "dark");
       $("metaTheme").setAttribute("content", light ? "#ffffff" : "#0f172a");
+      // Native app (iPad / Android): match the status bar (clock, battery) to the theme
+      try {
+        const SB = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
+          && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
+        if (SB) {
+          SB.setStyle({ style: light ? "LIGHT" : "DARK" }).catch(() => {});
+          if (window.Capacitor.getPlatform() === "android") {
+            SB.setOverlaysWebView({ overlay: false }).catch(() => {});
+            SB.setBackgroundColor({ color: light ? "#ffffff" : "#020617" }).catch(() => {});
+          }
+        }
+      } catch (_) {}
       $("themeToggleLabel").textContent = light ? "Dark theme" : "Light theme";
       document.querySelectorAll("#themeSeg [data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === (light ? "light" : "dark")));
     }
     function applyRange() {
       $("dFrom").value = state.from;
       $("dTo").value = state.to;
+      // Text shown = the sheet's display text for C2/C3; until the sheet answers, a local stand-in
+      const show = (id, iso, text) => {
+        const t = iso ? (text || fmtDay(iso, true)) : "";
+        $(id + "Text").textContent = t;
+        $(id).parentNode.classList.toggle("shown", Boolean(t));
+      };
+      show("dFrom", state.from, state.fromText);
+      show("dTo", state.to, state.toText);
       $("dateRange").classList.toggle("on", Boolean(state.from && state.to));
       $("dateRange").classList.toggle("has", Boolean(state.from || state.to));
-      store.set(STORE_RANGE, JSON.stringify({ from: state.from, to: state.to }));
+      store.set(STORE_RANGE, JSON.stringify({ from: state.from, to: state.to, fromText: state.fromText, toText: state.toText }));
+    }
+    // Takes { from, to, fromText, toText } from the server (Jamie!C2:C3)
+    function applySheetRange(r) {
+      const txt = v => String(v || "").replace(/\s*\n\s*/g, " ").trim();
+      if (r.from !== state.from || r.to !== state.to) {
+        state.fromText = txt(r.fromText);
+        state.toText = txt(r.toText);
+        setRange(r.from, r.to, true);
+      } else {
+        state.fromText = txt(r.fromText);
+        state.toText = txt(r.toText);
+        applyRange();
+      }
     }
     let rangeTimer;
     function setRange(from, to, fromSheet = false) {
+      if (!fromSheet) { state.fromText = ""; state.toText = ""; }   // re-fetched from the sheet below
       state.from = from || "";
       state.to = to || "";
       if (state.from && state.to && state.from > state.to) { const t = state.from; state.from = state.to; state.to = t; }
@@ -1621,7 +1664,8 @@
       clearTimeout(rangeTimer);
       rangeTimer = setTimeout(async () => {
         try {
-          await apiPost({ action: "setDateRange", from: state.from, to: state.to });
+          const res = await apiPost({ action: "setDateRange", from: state.from, to: state.to });
+          if (res && res.dateRange) applySheetRange(res.dateRange);
           toast(state.from && state.to ? "Jamie C2:C3 updated and filter applied" : "Jamie C2:C3 updated");
         } catch (e) {
           toast("Couldn't update the sheet's dates: " + e.message, true, 5000);
@@ -1715,6 +1759,10 @@
       $("sheetX").addEventListener("click", closeSheet);
 
       // From / To dates
+      // Clicking a From/To field opens the calendar straight away (desktop browsers)
+      ["dFrom", "dTo"].forEach(id => $(id).addEventListener("click", e => {
+        if (typeof e.target.showPicker === "function") { try { e.target.showPicker(); } catch (_) {} }
+      }));
       $("dFrom").addEventListener("change", e => setRange(e.target.value, state.to));
       $("dTo").addEventListener("change", e => setRange(state.from, e.target.value));
       $("dClear").addEventListener("click", () => setRange("", ""));
