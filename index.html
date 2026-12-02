@@ -812,6 +812,9 @@
     .sd-text.empty { border: 0; padding: 0; margin: 0; background: none; border-radius: 0; text-align: center; }   /* not the dashed "Nothing here" box */
     .ltable .lrow .money-in:has(.cell-text:placeholder-shown) > span { visibility: hidden; }   /* no "$" in empty money cells */
     .ltable .lrow .c-funnel, .ltable .lrow .c-method, .ltable .lrow .c-prod, .ltable .lrow .c-type { align-items: stretch; }
+  
+    /* Today: no summary count boxes */
+    #stats { display: none !important; }
   </style>
 </head>
 <body>
@@ -974,7 +977,7 @@
     "use strict";
 
     /* ================= CONFIG ================= */
-    const APP_VERSION = "v35 · Dec 2";
+    const APP_VERSION = "v36 · Dec 2";
     const STORE_URL = "lghc_crm_api_url";
     const STORE_KEY = "lghc_crm_api_key";
     const STORE_LEADS = "lghc_crm_leads_cache";
