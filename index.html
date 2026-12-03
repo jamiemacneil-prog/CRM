@@ -4114,7 +4114,8 @@ var qrcode = function() {
       state.leads.forEach(l => { const s = String(l.status || "").trim(); if (s && !known.has(s.toLowerCase()) && !extra.has(s.toLowerCase())) extra.set(s.toLowerCase(), s); });
       funnels.push(...[...extra.values()].sort((a, b) => a.localeCompare(b)));
       // Buttons not wanted on the Pipeline screen (dash-only placeholders too)
-      const NO_CHIP = new Set(["credit decline", "dead", "bogus", "supplies", "canceled order", "returned", "priority"]);
+      const NO_CHIP = new Set(["credit decline", "dead", "bogus", "supplies", "canceled order", "returned", "priority",
+        "cgi", "cold", "paid", "appt. cancelled", "appt. canceled", "appt cancelled", "appt canceled"]);
       const list = ["all", ...funnels.map(f => f.toLowerCase()).filter(f => !NO_CHIP.has(f) && !/^[-–—\s]+$/.test(f) && (counts[f] || state.fFunnel.includes(f)))];   // no empty buttons
       $("statusChips").innerHTML = list.map(s => {
         const label = s === "all" ? "All" : funnels.find(f => f.toLowerCase() === s);
