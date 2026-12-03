@@ -3992,9 +3992,12 @@ var qrcode = function() {
           : (on ? `<span class="tick">✓</span>` : `<span class="dim">—</span>`);
       } else if (c.kind === "select") {
         body = has ? cellSelect(Object.assign({}, o, { canEdit }), "x:" + c.col, v, "product", c.options || [], c.header) : `<span class="dim">—</span>`;
-      } else if (canEdit && (c.kind === "currency" || c.kind === "number")) {
+      } else if (canEdit && (c.kind === "currency" || c.kind === "number" || c.col === "AG" || c.col === "AP")) {
+        // Bus KM (AG) and Vehicle (AP) always get a number pad, whatever kind the sheet reports
         const raw = v === "" || v === null || v === undefined ? "" : (isNaN(Number(v)) ? String(v) : String(c.col === "AG" ? Math.round(Number(v)) : Number(v)));   // Bus KM: no decimals
-        const input = `<input type="text" ${NUM_ATTR} class="cell-text num" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(raw)}" placeholder="${c.kind === "currency" ? "0.00" : "—"}" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
+        const padAttr = (c.col === "AG" || c.col === "AP") && !IS_IPAD ? 'inputmode="numeric" pattern="[0-9]*"' : NUM_ATTR;
+        const listAttr = c.kind === "text" ? ` list="dl-${esc(c.col)}" autocomplete="off"` : "";
+        const input = `<input type="text" ${padAttr}${listAttr} class="cell-text num" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(raw)}" placeholder="${c.kind === "currency" ? "0.00" : "—"}" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
         body = c.kind === "currency" ? `<span class="money-in"><span>$</span>${input}</span>` : input;
       } else if (canEdit && c.kind === "text") {
         body = `<input type="text" class="cell-text" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(v)}" placeholder="—" list="dl-${esc(c.col)}" autocomplete="off" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
@@ -4386,6 +4389,7 @@ var qrcode = function() {
         if (c.kind === "select") input = `<select id="${id}"><option value=""></option>${optionList(c.options || [], String(v))}</select>`;
         else if (c.kind === "date") input = `<input type="date" id="${id}" value="${esc(v)}" />`;
         else if (c.kind === "time") input = `<input type="time" id="${id}" value="${esc(fracToInput(v))}" />`;
+        else if (c.col === "AG" || c.col === "AP") input = `<input type="text" ${IS_IPAD ? NUM_ATTR : 'inputmode="numeric" pattern="[0-9]*"'} id="${id}" value="${esc(v)}" />`;   // Bus KM / Vehicle: number pad
         else if (c.kind === "number" || c.kind === "currency") input = `<input type="text" ${NUM_ATTR} id="${id}" value="${esc(v)}" />`;
         else input = `<input type="text" id="${id}" value="${esc(v)}" />`;
         return `<div class="field"><label for="${id}">${esc(c.header || c.col)} <span class="col-tag">${esc(c.col)}</span></label>${input}</div>`;
