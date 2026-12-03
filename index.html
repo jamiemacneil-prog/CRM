@@ -3843,13 +3843,14 @@ var qrcode = function() {
     // Hidden on the Today screen to keep it compact; Pipeline shows them all.
     // Revenue, Comission, Paid, Install Date (T–W) and the Status / Inquired / Paid ticks (Y–AA):
     // one group the eye button hides/shows. Task Date (X) always stays.
-    const MONEY_COLS = new Set(["T", "U", "V", "W", "Y", "Z", "AA"]);
+    // Bus KM (AG) and Vehicle (AP, shown under the Bus KM heading) go too.
+    const MONEY_COLS = new Set(["T", "U", "V", "W", "Y", "Z", "AA", "AG", "AP"]);
     // ...and the Type and Method columns (Pipeline only; Today keeps them)
     const hideTM = () => state.hideMoney && !onToday();
     const extrasBefore = () => state.tab === "today" ? [] : state.columns.filter(c => colNum(c.col) < 28 && !(state.hideMoney && MONEY_COLS.has(c.col)));
     const onToday = () => state.tab === "today";
     // AG (Bus KM), AP (Vehicle): hidden on the Today screen too, as is the Edit column
-    const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28);
+    const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28 && !(state.hideMoney && MONEY_COLS.has(c.col)));
     function tableStyle() {
       const core = hideTM()
         ? [170, 94, 190, 152, 70, 70]               // Name, Date, Address, Contact, Funnel, Product
@@ -5240,7 +5241,7 @@ var qrcode = function() {
         const b = $("moneyBtn");
         b.innerHTML = icon(state.hideMoney ? "eyeOff" : "eye", 18) + "<span>$</span>";
         b.classList.toggle("off", state.hideMoney);
-        const what = "Type, Method, Revenue, Comission, Paid, Install Date and the Status / Inquired / Paid ticks";
+        const what = "Type, Method, Revenue, Comission, Paid, Install Date, the Status / Inquired / Paid ticks and Bus KM";
         b.title = (state.hideMoney ? "Show " : "Hide ") + what;
         b.setAttribute("aria-label", b.title);
         b.setAttribute("aria-pressed", String(state.hideMoney));
