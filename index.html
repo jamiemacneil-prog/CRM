@@ -808,7 +808,12 @@
     }
     .pipe-tools .chips { margin-bottom: 0; padding-bottom: 12px; }
     #view-pipeline .pipe-head-wrap { top: calc(var(--app-head-h, 64px) + var(--pipe-tools-h, 0px)); }
-    @media (max-width: 700px) { .pipe-tools { position: static; margin-top: 0; padding-top: 0; } }
+    /* Phones too: search, Roll-up and the status buttons stay frozen under the top bar */
+    @media (max-width: 700px) {
+      .pipe-tools { margin-top: -14px; padding-top: 12px; }
+      .pipe-tools .toolbar { margin-bottom: 10px; }
+      .pipe-tools .chips { padding-bottom: 10px; }
+    }
   
     /* Edit button sits inside the Name cell, on the right */
     .lrow > .c-name { display: flex; flex-direction: row; align-items: center; gap: 6px; }
