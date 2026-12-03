@@ -946,6 +946,10 @@
       color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-weight: 800; font-size: 14px; cursor: pointer; opacity: .75; }
     .money-btn:hover, .money-btn:active { opacity: 1; border-color: var(--line); }
     .money-btn.off { opacity: 1; color: var(--accent); }
+    /* Android: eye in the top bar, only on Pipeline (it does nothing on Today) */
+    header .money-btn.in-head { display: none; height: 40px; min-width: 40px; padding: 0 10px; opacity: 1; border: 1px solid var(--line); background: var(--card); color: var(--ink-2); }
+    body.on-pipeline header .money-btn.in-head { display: inline-flex; }
+    header .money-btn.in-head.off { color: var(--accent); }
   
     .head-btn.jump-btn { gap: 6px; padding: 0 12px; width: auto; font-weight: 700; font-size: 14px; }
     @media (max-width: 520px) { .head-btn.jump-btn span { display: none; } }
@@ -5302,6 +5306,14 @@ var qrcode = function() {
         b.setAttribute("aria-pressed", String(state.hideMoney));
       };
       paintMoneyBtn();
+      // Android app: the eye sits in the top bar, beside the Today / Pipeline button
+      try {
+        if (window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === "android") {
+          const mb = $("moneyBtn");
+          mb.classList.add("head-btn", "in-head");
+          $("jumpBtn").before(mb);
+        }
+      } catch (_) {}
       $("moneyBtn").addEventListener("click", () => {
         state.hideMoney = !state.hideMoney;
         store.set("lghc_crm_hide_money", state.hideMoney ? "1" : "0");
