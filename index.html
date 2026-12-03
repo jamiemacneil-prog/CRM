@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
   <title>CRM</title>
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -947,6 +947,9 @@
   
     .head-btn.jump-btn { gap: 6px; padding: 0 12px; width: auto; font-weight: 700; font-size: 14px; }
     @media (max-width: 520px) { .head-btn.jump-btn span { display: none; } }
+  
+    /* No double-tap zoom (iPad could get stuck zoomed in) */
+    html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   </style>
 </head>
 <body>
