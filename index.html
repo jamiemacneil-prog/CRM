@@ -3772,6 +3772,7 @@ var qrcode = function() {
       state.tab = tab;
       renderThemeSaveBar();
       document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + tab));
+      if (tab === "pipeline") topUpPipeline();
       document.querySelectorAll(".side-item[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       $("headTitle").textContent = TAB_TITLES[tab] || "CRM";
       $("refreshBtn").style.visibility = (tab === "today" || tab === "pipeline") ? "visible" : "hidden";
@@ -4341,12 +4342,59 @@ var qrcode = function() {
               <h2>${esc(label)}</h2><span class="count">${list.length}</span><span class="caret">${icon("down", 18)}</span>
             </button>
             <div class="sec-body">
-              <div class="ltable" style="${tableStyle()}">${list.map(l => oppRow(leadToOpp(l))).join("")}</div>
+              <div class="ltable" style="${tableStyle()}" data-sec-idx="${groups.indexOf(key)}"></div>
             </div>
           </div>`;
-      }).join("") || `<div class="empty">${searching ? "No matches." : "No rows to show."}</div>`;
+      }).join("") + `<div class="pipe-more" aria-hidden="true"></div>` || `<div class="empty">${searching ? "No matches." : "No rows to show."}</div>`;
+      if (!groups.length) box.innerHTML = `<div class="empty">${searching ? "No matches." : "No rows to show."}</div>`;
+      // Draw the rows a screenful at a time: thousands of rows (Roll-up off) at once took many seconds.
+      // Same filters as last time (a note saved, a field changed): keep as many rows as were showing, so the page doesn't jump.
+      const sig = JSON.stringify([state.rollup, state.fFunnel, state.fSections, $("leadQ").value.trim(), state.fProd, state.fType, state.fPay, state.from, state.to, state.hideMoney]);
+      const keep = pipeDraw.sig === sig ? pipeDraw.shown : 0;
+      pipeDraw = { sig, shown: 0, searching, parts: groups.map((key, i) => ({ list: byKey[key], done: 0, table: box.querySelector(`.ltable[data-sec-idx="${i}"]`) })) };
+      drawMoreRows(Math.max(PIPE_FIRST_ROWS, keep));
       if (state.scrollX) box.querySelectorAll(".ltable").forEach(t => { t.scrollLeft = state.scrollX; });
+      watchPipeEnd();
       updateSub();
+    }
+    const PIPE_FIRST_ROWS = 40, PIPE_MORE_ROWS = 80;
+    let pipeDraw = { sig: "", shown: 0, parts: [] };
+    // Add the next rows, in sheet order; a closed section waits until it's opened
+    function drawMoreRows(n) {
+      for (const part of pipeDraw.parts) {
+        if (n <= 0) break;
+        if (part.done >= part.list.length || !part.table) continue;
+        const sec = part.table.closest(".section");
+        if (sec && sec.classList.contains("collapsed")) continue;
+        const next = part.list.slice(part.done, part.done + n);
+        part.table.insertAdjacentHTML("beforeend", next.map(l => oppRow(leadToOpp(l))).join(""));
+        part.done += next.length;
+        pipeDraw.shown += next.length;
+        n -= next.length;
+      }
+    }
+    // Keep drawing while the end of what's drawn is within two screens of the bottom
+    let pipeObserver = null, pipeTopUp = 0;
+    function topUpPipeline() {
+      cancelAnimationFrame(pipeTopUp);
+      pipeTopUp = requestAnimationFrame(() => {
+        const end = document.querySelector("#pipelineContainer .pipe-more");
+        if (!end || state.tab !== "pipeline") return;
+        if (end.getBoundingClientRect().top < window.innerHeight * 3) {
+          const before = pipeDraw.shown;
+          drawMoreRows(PIPE_MORE_ROWS);
+          if (pipeDraw.shown > before) topUpPipeline();
+        }
+      });
+    }
+    function watchPipeEnd() {
+      const end = document.querySelector("#pipelineContainer .pipe-more");
+      if (!end) return;
+      if (!pipeObserver && "IntersectionObserver" in window) {
+        pipeObserver = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) topUpPipeline(); }, { rootMargin: "0px 0px 200% 0px" });
+      }
+      if (pipeObserver) { pipeObserver.disconnect(); pipeObserver.observe(end); }
+      topUpPipeline();
     }
 
     /* ================= ACTION SHEET ================= */
@@ -5506,6 +5554,7 @@ var qrcode = function() {
           state.collapsed.has(s) ? state.collapsed.delete(s) : state.collapsed.add(s);
           store.set(STORE_COLLAPSED, JSON.stringify([...state.collapsed]));
           t.closest(".section").classList.toggle("collapsed");
+          if (state.tab === "pipeline") topUpPipeline();   // an opened section draws its rows now
           return;
         }
         if (t.dataset.expand !== undefined) { t.classList.toggle("open"); return; }
