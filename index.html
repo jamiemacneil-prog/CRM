@@ -1003,6 +1003,15 @@
       html .section-head, html.theme-jamie .section-head, html.theme-jamie .section.collapsed .section-head { border-radius: 14px; border-bottom-width: 3px; }
       html.theme-jamie .ltable.today-empty { border-radius: 14px; border: 2px solid #000; margin-top: 12px; }
 
+      /* First card sits right up against its header: square join, no gap (rounded again when collapsed) */
+      html .section:not(.collapsed) .section-head, html.theme-jamie .section:not(.collapsed) .section-head,
+      html.theme-jamie #view-today .section:not(.collapsed) .section-head, html #view-today .section:not(.collapsed) .section-head { border-radius: 14px 14px 0 0; }
+      html .ltable:not(.pipe-head):not(.today-empty), html.theme-jamie .ltable:not(.pipe-head):not(.today-empty),
+      html.theme-jamie #view-today .ltable:not(.pipe-head):not(.today-empty) { padding-top: 0; }
+      html .ltable .lrow:nth-child(1 of .lrow), html.theme-jamie .ltable .lrow:nth-child(1 of .lrow) { border-top-left-radius: 0; border-top-right-radius: 0; border-top: 0; }
+      html .ltable .lrow.today:nth-child(1 of .lrow)::before { border-top-left-radius: 0; }
+      html.theme-jamie .ltable.today-empty, html.theme-jamie #view-today .ltable.today-empty { margin-top: 0; border-top: 0; border-radius: 0 0 14px 14px; }
+
       /* Today: section titles back on a dark, rounded bar */
       html.theme-jamie #view-today .section-head, html #view-today .section-head {
         background: #000; border: 0; border-radius: 14px; padding: 10px 14px; justify-content: center; gap: 10px;
