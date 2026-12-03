@@ -4030,6 +4030,8 @@ var qrcode = function() {
         el.value = value === "" ? "" : String(value);
       }
       if (el.classList.contains("cell-text") && String(value).trim() === String(prev ?? "").trim()) return;
+      // Funnel → Future Follow Up: ask for the Task Date right away (opened now, while the tap still counts, so the calendar can pop up)
+      if (field === "status" && isFutureFollowUp(value) && !isFutureFollowUp(prev)) openTaskDate(row);
       el.disabled = true;
       try {
         await apiPost({ action: "updateLead", row, patch: isExtra ? { extra: { [col]: value } } : { [field]: value } });
@@ -4327,6 +4329,36 @@ var qrcode = function() {
     }
     function closeSheet() { numpad.close(); $("sheet").close(); sheetSubmit = null; }
 
+    /* Future Follow Up: pick the Task Date (column X) on a calendar */
+    const isFutureFollowUp = v => /^future\s*follow/i.test(String(v || "").trim());
+    function openTaskDate(row) {
+      const lead = leadByRow(row);
+      if (!lead) return;
+      const cur = String(((lead.extra || {}).X) || lead.taskDate || "");
+      openSheet({
+        title: "Task Date", sub: `${lead.name} · Future Follow Up`, submit: "Save date",
+        body: `<div class="field"><label for="dlgTaskDate">When should you follow up?</label><input type="date" id="dlgTaskDate" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(cur) ? cur : "")}" /></div>`,
+        onSubmit: async () => {
+          const v = $("dlgTaskDate").value;
+          if (!v) { toast("Pick a date first", true); return false; }
+          await apiPost({ action: "updateLead", row: lead.row, patch: { extra: { X: v } } });
+          lead.extra = lead.extra || {};
+          lead.extra.X = v;
+          lead.taskDate = v;
+          store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+          document.querySelectorAll(`[data-field="x:X"][data-row="${lead.row}"]`).forEach(inp => {
+            inp.value = v;
+            paintSheetDay(inp);
+            const cell = inp.closest(".c-x");
+            if (cell) cell.classList.remove("is-empty");
+          });
+          toast(`Task Date saved: ${fmtDay(v, true)}`);
+        }
+      });
+      const inp = $("dlgTaskDate");
+      try { inp.focus(); if (inp.showPicker) inp.showPicker(); } catch (_) {}   // calendar straight away where the device allows
+    }
+
     function openNote(row) {
       const lead = leadByRow(row);
       if (!lead) return;
@@ -4473,6 +4505,13 @@ var qrcode = function() {
           rerender();
           loadLeads(true);
         }
+      });
+      // Funnel → Future Follow Up: open the calendar on this form's Task Date
+      $("edStatus").addEventListener("change", e => {
+        const td = $("edX_X");
+        if (!td || !isFutureFollowUp(e.target.value)) return;
+        td.scrollIntoView({ block: "center", behavior: "smooth" });
+        try { td.focus(); if (td.showPicker) td.showPicker(); } catch (_) {}
       });
     }
     // Two taps so a stray touch can't delete anything
