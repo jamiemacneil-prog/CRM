@@ -957,6 +957,33 @@
     .ltable.pipe-head { background: #0b1220; }
     html.light .ltable.pipe-head { background: #e9eef5; }
     html.theme-jamie .ltable.pipe-head { background: #000; }
+
+    /* Phones: tidy two-column cards instead of a squeezed spreadsheet row (every theme) */
+    @media (max-width: 700px) {
+      html .ltable .lrow, html.theme-jamie .ltable .lrow { padding: 14px; row-gap: 12px; column-gap: 10px; }
+      html.theme-jamie .lrow > div:not(.c-tags):not(.c-ext),
+      html.theme-jamie .lrow > .c-tags > div { border-left: 0; padding: 0; }
+      html.theme-jamie .lrow > .c-name { padding-left: 0; }
+      html .lrow > div.c-when:not(.c-tags):not(.c-ext) { align-items: flex-end; text-align: right; }
+      html .lrow > div.c-contact:not(.c-tags):not(.c-ext) { justify-content: flex-start; }
+      html .lrow > div.c-tools:not(.c-tags):not(.c-ext) { justify-content: flex-end; }
+
+      /* Type / Funnel / Method / Product: two across */
+      html .lrow > .c-tags, html .lrow > .c-tags:not(:has(> .c-type)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      html .lrow > .c-tags > div, html.theme-jamie .lrow > .c-tags > div { padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.35); justify-content: flex-start; }
+
+      /* Revenue, Paid, dates, checkboxes…: an even two-column grid, label above value */
+      html .lrow > .c-ext { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      html .lrow > .c-ext:empty, html .lrow > .c-ext:not(:has(> .c-x:not(.is-empty), > .c-x.k-bool)) { display: none; }
+      html .lrow > .c-ext > .c-x, html.theme-jamie .lrow > .c-ext > .c-x {
+        flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px;
+        padding: 8px 10px; border: 0; border-radius: 8px; background: rgba(148, 163, 184, 0.14);
+      }
+      html .lrow > .c-ext > .c-x.k-bool, html.theme-jamie .lrow > .c-ext > .c-x.k-bool { flex-direction: row; align-items: center; justify-content: space-between; }
+      html .lrow > .c-ext > .c-x .kv-label { line-height: 1.2; }
+      html .lrow > .c-ext > .c-x .cell-text, html .lrow > .c-ext > .c-x .money-in,
+      html .lrow > .c-ext > .c-x .sd-field, html .lrow > .c-ext > .c-x .cell-date { width: 100%; }
+    }
   </style>
 </head>
 <body>
