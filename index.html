@@ -164,6 +164,8 @@
       display: inline-flex; align-items: center; gap: 8px;
     }
     .toggle.clear-all { color: var(--ink); }
+    /* Something to clear: Clear lights up gold */
+    .toggle.clear-all.armed, html .pipe-tools .toggle.clear-all.armed { background: var(--gold); border-color: var(--gold); color: #1a1200; }
     .toggle .dot { width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--muted); display: grid; place-items: center; }
     .toggle.on { border-color: var(--accent); color: var(--ink); }
     .toggle.on .dot { background: var(--accent); border-color: var(--accent); }
@@ -4321,6 +4323,7 @@ var qrcode = function() {
     })();
     function renderPipeline() {
       renderChips();
+      paintClearBtn();
       const box = $("pipelineContainer");
       if (!hasCfg() && !state.leads.length) { box.innerHTML = noConfigBanner(); return; }
       if (!state.leads.length) return;
@@ -4362,6 +4365,14 @@ var qrcode = function() {
       if (state.scrollX) box.querySelectorAll(".ltable").forEach(t => { t.scrollLeft = state.scrollX; });
       watchPipeEnd();
       updateSub();
+    }
+    // Clear lights up when any filter, search, date or Roll-up off would be undone by it
+    function paintClearBtn() {
+      const b = $("clearAllBtn");
+      if (!b) return;
+      const armed = Boolean($("leadQ").value.trim() || state.from || state.to || !state.rollup ||
+        state.fFunnel.length || state.fSections.length || state.fProd.length || state.fType.length || state.fPay.length);
+      b.classList.toggle("armed", armed);
     }
     const PIPE_FIRST_ROWS = 40, PIPE_MORE_ROWS = 80;
     let pipeDraw = { sig: "", shown: 0, parts: [] };
@@ -5367,6 +5378,7 @@ var qrcode = function() {
       paintSheetDay($("dTo"), state.to ? state.toText : "");
       $("dateRange").classList.toggle("on", Boolean(state.from && state.to));
       $("dateRange").classList.toggle("has", Boolean(state.from || state.to));
+      paintClearBtn();
       store.set(STORE_RANGE, JSON.stringify({ from: state.from, to: state.to, fromText: state.fromText, toText: state.toText }));
     }
     // Takes { from, to, fromText, toText } from the server (Jamie!C2:C3)
