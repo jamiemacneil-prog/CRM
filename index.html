@@ -643,6 +643,8 @@
     .ltable.pipe-head::-webkit-scrollbar { display: none; }
     /* Frozen header: the outer box sticks (no overflow, which Safari needs); the inner table scrolls sideways */
     .pipe-head-wrap { position: -webkit-sticky; position: sticky; top: var(--app-head-h, 64px); z-index: 20; margin-bottom: 12px; }
+    /* Fill behind the rounded corners with the page background, so rows scrolling underneath don't show through */
+    .pipe-head-wrap { background-color: var(--bg); background-image: var(--bg-image, none); background-attachment: fixed; background-size: cover; }
     .pipe-head-wrap.today-wrap { margin-bottom: 0; }
     html.theme-jamie .pipe-head-wrap:not(.today-wrap) { margin-bottom: 14px; }
     @media (max-width: 700px) { .pipe-head-wrap { display: none; } }
