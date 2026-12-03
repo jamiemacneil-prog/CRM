@@ -952,6 +952,11 @@
   
     /* No double-tap zoom (iPad could get stuck zoomed in) */
     html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  
+    /* Header box = heading colour, so no white sliver shows inside its rounded corners */
+    .ltable.pipe-head { background: #0b1220; }
+    html.light .ltable.pipe-head { background: #e9eef5; }
+    html.theme-jamie .ltable.pipe-head { background: #000; }
   </style>
 </head>
 <body>
