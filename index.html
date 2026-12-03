@@ -808,6 +808,23 @@
     }
     .pipe-tools .chips { margin-bottom: 0; padding-bottom: 12px; }
     #view-pipeline .pipe-head-wrap { top: calc(var(--app-head-h, 64px) + var(--pipe-tools-h, 0px)); }
+    /* Phones, Pipeline: each section bar stays frozen under the buttons until its last card has scrolled
+       past, then the next bar takes over. No thick line under the bar. */
+    @media (max-width: 700px) {
+      html #view-pipeline .section-head, html.theme-jamie #view-pipeline .section-head {
+        position: -webkit-sticky; position: sticky; top: calc(var(--app-head-h, 64px) + var(--pipe-tools-h, 0px));
+        z-index: 15;   /* under the button strip (22), so a bar being pushed away slides under the buttons */
+      }
+      /* Paint just the two rounded top corners (outside the curve) in the page colour, so cards don't show through */
+      html #view-pipeline .section-head::before {
+        content: ""; position: absolute; left: -3px; right: -3px; top: -3px; height: 14px; pointer-events: none;
+        background:
+          radial-gradient(circle at 14px 14px, transparent 13.5px, var(--bg) 14px) left top / 14px 14px no-repeat,
+          radial-gradient(circle at 0 14px, transparent 13.5px, var(--bg) 14px) right top / 14px 14px no-repeat;
+      }
+      html #view-pipeline .section.collapsed .section-head::before { display: none; }
+      html #view-pipeline .section:not(.collapsed) .section-head, html.theme-jamie #view-pipeline .section:not(.collapsed) .section-head { border-bottom-width: 0; }
+    }
     /* Phones too: search, Roll-up and the status buttons stay frozen under the top bar */
     @media (max-width: 700px) {
       .pipe-tools { margin-top: -14px; padding-top: 12px; }
@@ -3696,7 +3713,7 @@ var qrcode = function() {
       fType: loadFilter("lghc_crm_type_filter"),
       fPay: loadFilter("lghc_crm_method_filter"),
       fFunnel: [],
-      fSection: "",   // Working / Installs button: a section of the Jamie tab
+      fSections: [],   // Working / Installs buttons: sections of the Jamie tab
       hideMoney: store.get("lghc_crm_hide_money") === "1",
       dashDate: todayStr(),
       dash: null,
@@ -4181,10 +4198,11 @@ var qrcode = function() {
       const fun = state.fFunnel;
       return state.leads.filter(l => {
         if (!baseMatch(l)) return false;
-        if (state.fSection) return String(l.section || "") === state.fSection;   // every opportunity in that section
         const s = String(l.status || "").trim().toLowerCase();
-        if (!fun.length) return !(state.rollup && ROLLUP_HIDDEN.has(s));
-        return fun.includes(s);
+        const secs = state.fSections;
+        if (!fun.length && !secs.length) return !(state.rollup && ROLLUP_HIDDEN.has(s));
+        // Several buttons can be on: show anything that matches any of them
+        return fun.includes(s) || secs.includes(String(l.section || ""));
       });
     }
     function renderChips() {
@@ -4201,13 +4219,13 @@ var qrcode = function() {
       // Working / Installs: sections of the Jamie tab (not Funnel values), shown right after All
       const SECTION_CHIPS = ["WORKING", "INSTALLS"];
       const secCount = k => state.leads.filter(l => baseMatch(l) && String(l.section || "") === k).length;
-      const secHtml = SECTION_CHIPS.filter(k => secCount(k) || state.fSection === k).map(k =>
-        `<button class="chip ${state.fSection === k ? "active" : ""}" data-status="sec:${esc(k)}">${esc(SECTION_LABEL[k] || k)} · ${secCount(k)}</button>`).join("");
+      const secHtml = SECTION_CHIPS.filter(k => secCount(k) || state.fSections.includes(k)).map(k =>
+        `<button class="chip ${state.fSections.includes(k) ? "active" : ""}" data-status="sec:${esc(k)}">${esc(SECTION_LABEL[k] || k)} · ${secCount(k)}</button>`).join("");
       const list = ["all", ...funnels.map(f => f.toLowerCase()).filter(f => !NO_CHIP.has(f) && !/^[-–—\s]+$/.test(f) && (counts[f] || state.fFunnel.includes(f)))];   // no empty buttons
       $("statusChips").innerHTML = list.map(s => {
         const label = s === "all" ? "All" : funnels.find(f => f.toLowerCase() === s);
         const n = s === "all" ? "" : (counts[s] ? ` · ${counts[s]}` : "");
-        return `<button class="chip ${(s === "all" ? !state.fFunnel.length && !state.fSection : !state.fSection && state.fFunnel.includes(s)) ? "active" : ""}" data-status="${esc(s)}">${esc(label)}${n}</button>`;
+        return `<button class="chip ${(s === "all" ? !state.fFunnel.length && !state.fSections.length : state.fFunnel.includes(s)) ? "active" : ""}" data-status="${esc(s)}">${esc(label)}${n}</button>`;
       }).join("").replace(/(<\/button>)/, "$1" + secHtml);   // section buttons go right after All
     }
     // Product filter in the Product heading: every product customers have
@@ -4229,7 +4247,6 @@ var qrcode = function() {
     function setFilter(field, list) {
       const f = HEAD_FILTER[field];
       state[f.key] = list;
-      if (field === "status") state.fSection = "";   // a Funnel filter replaces Working / Installs
       if (f.store) store.set(f.store, JSON.stringify(list));
       renderPipeline();
     }
@@ -5452,8 +5469,11 @@ var qrcode = function() {
         if (!t) return;
         if (t.dataset.status !== undefined) {
           const v = t.dataset.status;
-          if (v.startsWith("sec:")) { state.fSection = state.fSection === v.slice(4) ? "" : v.slice(4); state.fFunnel = []; }
-          else { state.fSection = ""; state.fFunnel = v === "all" ? [] : [v]; }
+          // Tap to turn a button on or off; several can be on at once. All clears them.
+          const toggle = (list, x) => list.includes(x) ? list.filter(y => y !== x) : [...list, x];
+          if (v === "all") { state.fFunnel = []; state.fSections = []; }
+          else if (v.startsWith("sec:")) state.fSections = toggle(state.fSections, v.slice(4));
+          else state.fFunnel = toggle(state.fFunnel, v);
           renderPipeline(); return;
         }
         if (t.dataset.collapse !== undefined) {
