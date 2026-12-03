@@ -5293,9 +5293,21 @@ var qrcode = function() {
       });
 
       // Rows are 50px; clicking an empty part of a row expands / collapses it
+      // Tapping outside an open row (or on another row) closes it
+      const closeRows = keep => document.querySelectorAll(".ltable .lrow.open").forEach(r => {
+        if (r === keep) return;
+        r.classList.remove("open");
+        r.querySelectorAll(".notes.open").forEach(n => n.classList.remove("open"));
+      });
       document.addEventListener("click", e => {
-        const row = e.target.closest && e.target.closest(".ltable .lrow");
-        if (!row) return;
+        if (!e.target.closest) return;
+        const row = e.target.closest(".ltable .lrow");
+        if (!row) {
+          // forms, pop-ups and the number pad belong to the row you're working on
+          if (!e.target.closest("dialog, .hf-pop, .numpad, #toast, .toast")) closeRows(null);
+          return;
+        }
+        closeRows(row);
         if (e.target.closest("a, button, select, input, textarea, label, .pick, .sd-field, [data-act]")) return;
         if (window.getSelection && String(window.getSelection())) return;   // selecting text, not clicking
         row.classList.toggle("open");
