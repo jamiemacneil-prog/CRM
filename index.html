@@ -4393,21 +4393,42 @@ var qrcode = function() {
       try { inp.focus(); if (inp.showPicker) inp.showPicker(); } catch (_) {}   // calendar straight away where the device allows
     }
 
-    function openNote(row) {
+    // Show a lead's notes on screen without asking Google again (Today's cards carry their own copy of the notes)
+    function paintNotes(lead) {
+      const key = String(lead.name || "").trim().toLowerCase();
+      ((state.dash && state.dash.sections) || []).forEach(sec => (sec.rows || []).forEach(r => {
+        if (String(r[0] || "").trim().toLowerCase() === key) r[7] = lead.notes;
+      }));
+      if (state.tab === "today" && state.dash) renderDashboard();
+      if (state.tab === "pipeline") renderPipeline();
+    }
+    function openNote(row, draft = "") {
       const lead = leadByRow(row);
       if (!lead) return;
       openSheet({
         title: "Add note", sub: lead.name, submit: "Save note", focus: "dlgNote",
-        body: `<div class="field"><label for="dlgNote">Note (dated automatically)</label><textarea id="dlgNote" rows="5" placeholder="What happened?"></textarea></div>`,
-        onSubmit: async () => {
+        body: `<div class="field"><label for="dlgNote">Note (dated automatically)</label><textarea id="dlgNote" rows="5" placeholder="What happened?">${esc(draft)}</textarea></div>`,
+        onSubmit: () => {
           const note = $("dlgNote").value.trim();
           if (!note) return false;
-          toast("Saving note…");
-          await apiPost({ action: "addNote", row: lead.row, note });
+          // Show it straight away and close; the sheet saves in the background (Google can take a few seconds)
+          const before = lead.notes;
           const stamp = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
-          lead.notes = `${stamp} - ${note}${lead.notes ? "\n" + lead.notes : ""}`;
-          toast("Note saved");
-          rerender();
+          lead.notes = `${stamp} - ${note}${before ? "\n" + before : ""}`;
+          paintNotes(lead);
+          toast("Note added — saving…");
+          apiPost({ action: "addNote", row: lead.row, note })
+            .then(() => {
+              store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+              toast("Note saved");
+            })
+            .catch(e => {
+              // Not saved: take it back off the card and reopen the box with the text, so nothing is lost
+              if (lead.notes.startsWith(`${stamp} - ${note}`)) lead.notes = before;
+              paintNotes(lead);
+              toast(e.message === "NO_CONFIG" ? "Connect in Settings first" : "Note NOT saved: " + e.message, true, 8000);
+              if (!$("sheet").open) openNote(lead.row, note);
+            });
         }
       });
     }
