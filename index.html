@@ -5239,7 +5239,7 @@ var qrcode = function() {
       syncQClear();
       const paintMoneyBtn = () => {
         const b = $("moneyBtn");
-        b.innerHTML = icon(state.hideMoney ? "eyeOff" : "eye", 18) + "<span>$</span>";
+        b.innerHTML = icon(state.hideMoney ? "eyeOff" : "eye", 20);
         b.classList.toggle("off", state.hideMoney);
         const what = "Type, Method, Revenue, Comission, Paid, Install Date, the Status / Inquired / Paid ticks and Bus KM";
         b.title = (state.hideMoney ? "Show " : "Hide ") + what;
