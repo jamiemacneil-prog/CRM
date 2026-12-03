@@ -3853,8 +3853,8 @@ var qrcode = function() {
     const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28 && !(state.hideMoney && MONEY_COLS.has(c.col)));
     function tableStyle() {
       const core = hideTM()
-        ? [170, 94, 190, 152, 70, 70]               // Name, Date, Address, Contact, Funnel, Product
-        : [170, 94, 190, 152, 70, 70, 70, 70];      // Name, Date, Address, Contact, Type, Funnel, $ Method, Product
+        ? [170, 94, 140, 152, 70, 70]               // Name, Date, Address, Contact, Funnel, Product
+        : [170, 94, 140, 152, 70, 70, 70, 70];      // Name, Date, Address, Contact, Type, Funnel, $ Method, Product
       const widths = core
         .concat(extrasBefore().map(colWidth))
         .concat([300])
