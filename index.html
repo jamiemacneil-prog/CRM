@@ -163,6 +163,7 @@
       background: var(--card); color: var(--ink-2); font-weight: 600; font-size: 14px;
       display: inline-flex; align-items: center; gap: 8px;
     }
+    .toggle.clear-all { color: var(--ink); }
     .toggle .dot { width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--muted); display: grid; place-items: center; }
     .toggle.on { border-color: var(--accent); color: var(--ink); }
     .toggle.on .dot { background: var(--accent); border-color: var(--accent); }
@@ -833,6 +834,10 @@
     @media (max-width: 700px) {
       .pipe-tools { margin-top: -14px; padding-top: 12px; }
       .pipe-tools .toolbar { margin-bottom: 10px; }
+      /* Search, Roll-up and Clear share one row */
+      .pipe-tools .toolbar { flex-wrap: nowrap; gap: 8px; }
+      .pipe-tools .search { flex: 1 1 0; min-width: 0; }
+      .pipe-tools .toggle { padding: 0 12px; flex: none; }
       .pipe-tools .chips { padding-bottom: 10px; }
     }
   
@@ -1121,6 +1126,7 @@
           <button type="button" class="q-clear" id="leadQClear" aria-label="Clear search" title="Clear search"></button>
         </div>
         <button class="toggle on" id="rollupBtn"><span class="dot"></span>Roll-up</button>
+        <button type="button" class="toggle clear-all" id="clearAllBtn" title="Clear every filter and the dates; Roll-up back on">Clear</button>
         <button type="button" class="money-btn" id="moneyBtn"></button>
       </div>
       <div class="chips" id="statusChips"></div>
@@ -5600,6 +5606,19 @@ var qrcode = function() {
       $("dFrom").addEventListener("change", e => setRange(e.target.value, state.to));
       $("dTo").addEventListener("change", e => setRange(state.from, e.target.value));
       $("dClear").addEventListener("click", () => setRange("", ""));
+      // Clear: every button and column filter off, search and dates cleared, Roll-up back on
+      $("clearAllBtn").addEventListener("click", () => {
+        clearTimeout(qTimer);
+        $("leadQ").value = ""; syncQClear();
+        state.fFunnel = []; state.fSections = [];
+        state.fProd = []; state.fType = []; state.fPay = [];
+        store.set("lghc_crm_product_filter", "[]"); store.set("lghc_crm_type_filter", "[]"); store.set("lghc_crm_method_filter", "[]");
+        state.rollup = true;
+        $("rollupBtn").classList.add("on");
+        if (state.from || state.to) setRange("", "");   // also clears Jamie C2:C3, as the × does
+        else renderPipeline();
+        toast("Filters cleared · Roll-up on");
+      });
       applyRange();
 
       // Theme
