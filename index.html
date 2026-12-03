@@ -3696,6 +3696,7 @@ var qrcode = function() {
       fType: loadFilter("lghc_crm_type_filter"),
       fPay: loadFilter("lghc_crm_method_filter"),
       fFunnel: [],
+      fSection: "",   // Working / Installs button: a section of the Jamie tab
       hideMoney: store.get("lghc_crm_hide_money") === "1",
       dashDate: todayStr(),
       dash: null,
@@ -4180,6 +4181,7 @@ var qrcode = function() {
       const fun = state.fFunnel;
       return state.leads.filter(l => {
         if (!baseMatch(l)) return false;
+        if (state.fSection) return String(l.section || "") === state.fSection;   // every opportunity in that section
         const s = String(l.status || "").trim().toLowerCase();
         if (!fun.length) return !(state.rollup && ROLLUP_HIDDEN.has(s));
         return fun.includes(s);
@@ -4196,12 +4198,17 @@ var qrcode = function() {
       // Buttons not wanted on the Pipeline screen (dash-only placeholders too)
       const NO_CHIP = new Set(["credit decline", "dead", "bogus", "supplies", "canceled order", "returned", "priority",
         "cgi", "cold", "paid", "appt. cancelled", "appt. canceled", "appt cancelled", "appt canceled"]);
+      // Working / Installs: sections of the Jamie tab (not Funnel values), shown right after All
+      const SECTION_CHIPS = ["WORKING", "INSTALLS"];
+      const secCount = k => state.leads.filter(l => baseMatch(l) && String(l.section || "") === k).length;
+      const secHtml = SECTION_CHIPS.filter(k => secCount(k) || state.fSection === k).map(k =>
+        `<button class="chip ${state.fSection === k ? "active" : ""}" data-status="sec:${esc(k)}">${esc(SECTION_LABEL[k] || k)} · ${secCount(k)}</button>`).join("");
       const list = ["all", ...funnels.map(f => f.toLowerCase()).filter(f => !NO_CHIP.has(f) && !/^[-–—\s]+$/.test(f) && (counts[f] || state.fFunnel.includes(f)))];   // no empty buttons
       $("statusChips").innerHTML = list.map(s => {
         const label = s === "all" ? "All" : funnels.find(f => f.toLowerCase() === s);
         const n = s === "all" ? "" : (counts[s] ? ` · ${counts[s]}` : "");
-        return `<button class="chip ${(s === "all" ? !state.fFunnel.length : state.fFunnel.includes(s)) ? "active" : ""}" data-status="${esc(s)}">${esc(label)}${n}</button>`;
-      }).join("");
+        return `<button class="chip ${(s === "all" ? !state.fFunnel.length && !state.fSection : !state.fSection && state.fFunnel.includes(s)) ? "active" : ""}" data-status="${esc(s)}">${esc(label)}${n}</button>`;
+      }).join("").replace(/(<\/button>)/, "$1" + secHtml);   // section buttons go right after All
     }
     // Product filter in the Product heading: every product customers have
     // Heading on top, filter box underneath (Type, Funnel, Method, Product). Several values can be picked.
@@ -4222,6 +4229,7 @@ var qrcode = function() {
     function setFilter(field, list) {
       const f = HEAD_FILTER[field];
       state[f.key] = list;
+      if (field === "status") state.fSection = "";   // a Funnel filter replaces Working / Installs
       if (f.store) store.set(f.store, JSON.stringify(list));
       renderPipeline();
     }
@@ -5442,7 +5450,12 @@ var qrcode = function() {
       document.addEventListener("click", e => {
         const t = e.target.closest("[data-status],[data-collapse],[data-act],[data-expand],[data-goto],[data-retry]");
         if (!t) return;
-        if (t.dataset.status !== undefined) { state.fFunnel = t.dataset.status === "all" ? [] : [t.dataset.status]; renderPipeline(); return; }
+        if (t.dataset.status !== undefined) {
+          const v = t.dataset.status;
+          if (v.startsWith("sec:")) { state.fSection = state.fSection === v.slice(4) ? "" : v.slice(4); state.fFunnel = []; }
+          else { state.fSection = ""; state.fFunnel = v === "all" ? [] : [v]; }
+          renderPipeline(); return;
+        }
         if (t.dataset.collapse !== undefined) {
           const s = t.dataset.collapse;
           state.collapsed.has(s) ? state.collapsed.delete(s) : state.collapsed.add(s);
