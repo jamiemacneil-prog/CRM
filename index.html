@@ -5073,17 +5073,11 @@ var qrcode = function() {
       root.style.colorScheme = themeState.mode;
       const barColor = t.classic ? (light ? "#ffffff" : "#0f172a") : (light ? t.card : (t.footer || t.bg));
       $("metaTheme").setAttribute("content", barColor);
-      // Native app (iPad / Android): match the status bar (clock, battery) to the theme
+      // Native app (iPad / Android): hide the status bar (time, date, battery)
       try {
         const SB = window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()
           && window.Capacitor.Plugins && window.Capacitor.Plugins.StatusBar;
-        if (SB) {
-          SB.setStyle({ style: light ? "LIGHT" : "DARK" }).catch(() => {});
-          if (window.Capacitor.getPlatform() === "android") {
-            SB.setOverlaysWebView({ overlay: false }).catch(() => {});
-            SB.setBackgroundColor({ color: barColor }).catch(() => {});
-          }
-        }
+        if (SB) SB.hide().catch(() => {});
       } catch (_) {}
       $("themeToggleLabel").textContent = light ? "Dark theme" : "Light theme";
       document.querySelectorAll("#themeSeg [data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === themeState.mode));
