@@ -42,7 +42,7 @@
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     html, body { margin: 0; background: var(--bg); color: var(--ink); }
-    body { background-image: var(--bg-image, none); background-attachment: fixed; background-size: cover; }
+    body { min-height: 100vh; background-image: var(--bg-image, none); background-attachment: fixed; background-size: cover; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
       font-size: 15px;
@@ -151,7 +151,7 @@
     }
     .search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); }
     .search input {
-      width: 100%; height: 44px; padding: 0 12px 0 38px;
+      width: 100%; height: 44px; padding: 0 44px 0 38px;
       border-radius: 12px; border: 1px solid var(--line); background: var(--card);
       font-size: 15px; outline: none;
     }
@@ -433,9 +433,9 @@
       border: 1px solid var(--line); border-radius: 12px; background: var(--card);
     }
     .date-range.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-tint); }
-    .date-range label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .date-range label { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--muted); letter-spacing: 0.2px; }
     .date-range input { height: 34px; border: 0; background: transparent; font-size: 14px; color: var(--ink); color-scheme: dark; width: 132px; outline: none; }
-    .date-range .dash { color: var(--muted); padding: 0 2px; }
+    .date-range .dash { align-self: center; width: 1px; height: 22px; margin: 0 6px; padding: 0; background: currentColor; opacity: .45; }
     .date-range .sd-field { color: var(--ink); }
     .date-range .sd-text { font-size: 12px; }
     header .date-range input { width: 72px; }
@@ -513,6 +513,7 @@
       .c-name { grid-area: name; } .c-when { grid-area: when; text-align: right; }
       .c-addr { grid-area: addr; }
       .c-tags { grid-area: tags; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      .c-tags:not(:has(> .c-type)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* Type & Method hidden */
       .c-type::before { content: "Type"; }
       .c-tags > div { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; }
       .c-tags > div::before { font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
@@ -551,6 +552,8 @@
     /* ---------- FORMS ---------- */
     .panel { background: var(--card); border: 1px solid var(--line-soft); border-radius: var(--radius); padding: 18px; max-width: 720px; }
     .panel h3 { margin: 0 0 14px; font-size: 17px; }
+    .form-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+    .form-head h3 { margin: 0; }
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 560px) { .row2 { grid-template-columns: 1fr; } }
     .field { margin-bottom: 14px; }
@@ -572,6 +575,23 @@
       display: inline-flex; align-items: center; justify-content: center; gap: 8px;
     }
     .btn.primary { background: var(--accent-strong); border-color: var(--accent-strong); color: #04121f; }
+    .btn.danger { color: var(--red); border-color: color-mix(in srgb, var(--red) 45%, transparent); background: transparent; }
+    .btn.danger.armed { background: var(--red); border-color: var(--red); color: #fff; }
+    .del-row { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .del-row .btn { width: 100%; }
+    .search input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
+    .search .q-clear { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); display: none; place-items: center; padding: 0; }
+    .search .q-clear svg { position: static; transform: none; width: 18px; height: 18px; }
+    .search.has-q .q-clear { display: grid; }
+    .search .q-clear:active { background: var(--line); }
+    /* On-screen number pad (iPad has no number-only keyboard) */
+    .numpad { position: fixed; left: 0; right: 0; bottom: 0; z-index: 9999; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: var(--card-hi); border-top: 1px solid var(--line); box-shadow: 0 -6px 24px rgba(0,0,0,.25); display: none; }
+    .numpad.open { display: block; }
+    .numpad .np-grid { max-width: 420px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .numpad button { height: 54px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: inherit; font-size: 22px; font-weight: 700; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+    .numpad button:active { background: var(--line); }
+    .numpad .np-done { background: var(--accent-strong); border-color: var(--accent-strong); color: #04121f; font-size: 17px; grid-row: span 2; height: auto; }
+    .numpad .np-fn { font-size: 15px; }
     .btn:disabled { opacity: 0.5; }
     .btn-row { display: flex; gap: 10px; flex-wrap: wrap; }
     .btn-row .btn { flex: 1 1 160px; }
@@ -847,17 +867,86 @@
     .lrow .c-x.x-AP .cell-text { width: 100%; padding-left: 2px; padding-right: 2px; text-align: center; }
     html.theme-jamie .lrow > .c-ext > .c-x.x-AP { padding-left: 3px; padding-right: 3px; }
   
-    /* Product heading = filter (click "Product" to choose) */
-    .lhead > .th-filter { position: relative; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; cursor: pointer; }
+    /* Type / Funnel / Method / Product: heading, then a filter box under it, inside the header bar */
+    .lhead > .th-filter { display: flex; align-self: stretch; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; }
+    /* Every other heading sits on the same line as Type/Funnel/Method/Product (filter row underneath) */
+    .lhead:has(> .th-filter) > div:not(.th-filter):not(.hb) { display: flex; align-self: stretch; flex-direction: column; justify-content: flex-end; padding-bottom: 29px; }
+    .lhead:has(> .th-filter) > div.center:not(.th-filter):not(.hb) { align-items: center; }
+    html.theme-jamie .lhead:has(> .th-filter) > div:not(.th-filter):not(.hb) { padding-bottom: 37px; }
+    .lhead .th-label { display: block; }
+    .lhead .th-box { position: relative; display: block; width: 100%; max-width: 110px; }
+    .lhead .th-box::after { content: ""; position: absolute; right: 6px; top: 50%; margin-top: -2px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; opacity: .7; pointer-events: none; }
     .lhead .head-filter {
-      -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: inherit; font: inherit;
-      font-weight: inherit; text-align: center; text-align-last: center; cursor: pointer; width: 100%; padding: 0 0 0 0; outline: none;
-      text-decoration: underline dotted; text-underline-offset: 3px;
+      -webkit-appearance: none; appearance: none; width: 100%; height: 24px; padding: 0 16px 0 6px; margin: 0; display: block;
+      white-space: nowrap; overflow: hidden;
+      border: 1px solid rgba(255,255,255,.28); border-radius: 6px; background: rgba(255,255,255,.08); color: inherit;
+      font: inherit; font-size: 11px; font-weight: 600; letter-spacing: 0; text-transform: none; text-align: center; text-align-last: center;
+      cursor: pointer; outline: none; text-overflow: ellipsis;
     }
-    .lhead .head-filter option { color: #000; background: #fff; text-decoration: none; }
-    .lhead .th-funnel { width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 6px solid currentColor; opacity: 0.8; pointer-events: none; }
-    .lhead > .th-filter.on { background: #fce5cd !important; color: #000 !important; }
-    .lhead > .th-filter.on .head-filter { font-weight: 800; text-decoration: none; }
+    html.light .lhead .head-filter { border-color: rgba(0,0,0,.2); background: rgba(0,0,0,.04); }
+    .lhead .head-filter { display: flex; align-items: center; justify-content: center; gap: 2px; }
+    .lhead .head-filter .hf-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lhead .head-filter .hf-more { flex: none; font-weight: 800; }
+    .hf-pop { position: fixed; z-index: 80; display: none; width: 220px; max-width: calc(100vw - 16px);
+      background: var(--card); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(0,0,0,.4); overflow: hidden; }
+    .hf-pop.open { display: block; }
+    .hf-list { max-height: min(50vh, 340px); overflow-y: auto; padding: 6px; -webkit-overflow-scrolling: touch; }
+    .hf-item { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 0 10px; border-radius: 9px; font-size: 14.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+    .hf-item:active { background: var(--line); }
+    .hf-item input { width: 20px; height: 20px; accent-color: var(--accent); flex: none; margin: 0; }
+    .hf-empty { padding: 12px; color: var(--muted); font-size: 13px; }
+    .hf-foot { display: flex; gap: 8px; padding: 8px; border-top: 1px solid var(--line); }
+    .hf-foot .btn { flex: 1; height: 38px; padding: 0 10px; font-size: 14px; }
+    .lhead > .th-filter.on .head-filter { background: #fce5cd; border-color: #e6b98a; color: #000; font-weight: 800; }
+    .lhead > .th-filter.on .th-box::after { color: #000; }
+  
+    /* ---------- Jamie theme: rounded corners (sheet colours and lines kept) ---------- */
+    html.theme-jamie { --radius: 14px; }
+    html.theme-jamie .section-head { border-radius: 14px 14px 0 0; }
+    html.theme-jamie .section.collapsed .section-head { border-radius: 14px; }
+    html.theme-jamie .ltable { border-radius: 0 0 14px 14px; }
+    html.theme-jamie .ltable.pipe-head { border-radius: 14px; border-bottom: 3px solid #000; }
+    html.theme-jamie .today-wrap .ltable.pipe-head { border-radius: 14px 14px 0 0; border-bottom: 0; }
+    html.theme-jamie .ltable.pipe-head .lhead, html.theme-jamie .today-wrap .ltable.pipe-head .lhead { border-radius: inherit; }
+    html.theme-jamie .stat, html.theme-jamie .panel { border-radius: 14px; }
+  
+    /* ---------- Theme preview: Save bar ---------- */
+    .theme-save-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 60;
+      display: none; align-items: center; gap: 10px; padding: 10px 10px 10px 16px; width: min(94vw, 560px);
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+    .theme-save-bar.open { display: flex; }
+    .theme-save-bar span { flex: 1; font-weight: 700; font-size: 14px; color: var(--ink); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .theme-save-bar .btn { height: 42px; padding: 0 16px; flex: none; }
+    body.theme-previewing #view-settings { padding-bottom: 90px; }
+
+    /* ---------- ComfortCalc extras (Graphite) ---------- */
+    html.tx-grad .btn.primary, html.tx-grad .head-btn.primary, html.tx-grad .chip.active,
+    html.tx-grad .seg button.active, html.tx-grad .numpad .np-done {
+      background-image: var(--button-grad); border-color: transparent; color: #fff;
+    }
+    html.tx-grad .toggle.on .dot { background-image: var(--button-grad); border-color: transparent; }
+    html.tx-pills .chip:not(.active), html.tx-pills .toggle {
+      background: var(--pill-bg); color: var(--pill-text); border-color: var(--pill-border);
+    }
+    html.tx-pills .toggle.on { border-color: var(--accent); }
+    html.tx-pills .seg { background: var(--seg-bg); border-color: var(--pill-border); }
+    html.tx-pills .seg button:not(.active) { color: var(--seg-text); }
+    html.tx-pills .btn:not(.primary):not(.danger) { background: var(--pill-bg); border-color: var(--pill-border); color: var(--btn2-text, var(--pill-text)); }
+    html.tx-pills .btn.danger:not(.armed) { background: var(--pill-bg); color: var(--btn2-danger, var(--red)); }
+  
+    /* Today: empty section keeps its header; message sits in a row under it */
+    .today-empty { overflow: hidden; }
+    .today-empty .empty-row { padding: 16px; text-align: center; color: var(--muted); font-weight: 600; font-size: 14px; }
+    html.theme-jamie .today-empty .empty-row { background: #fdf6ee; color: #434343; }
+  
+    /* Eye button: hides/shows Revenue, Comission, Paid, Install Date */
+    .money-btn { height: 44px; min-width: 44px; padding: 0 10px; border-radius: 12px; border: 1px solid transparent; background: transparent;
+      color: var(--muted); display: inline-flex; align-items: center; justify-content: center; gap: 3px; font-weight: 800; font-size: 14px; cursor: pointer; opacity: .75; }
+    .money-btn:hover, .money-btn:active { opacity: 1; border-color: var(--line); }
+    .money-btn.off { opacity: 1; color: var(--accent); }
+  
+    .head-btn.jump-btn { gap: 6px; padding: 0 12px; width: auto; font-weight: 700; font-size: 14px; }
+    @media (max-width: 520px) { .head-btn.jump-btn span { display: none; } }
   </style>
 </head>
 <body>
@@ -869,15 +958,16 @@
         <span class="logo-mark" id="logoMark"></span>
       </button>
 <div class="date-range" id="dateRange" title="Same as Jamie!C2:C3 — shows rows with an appointment date between these dates">
-          <label for="dFrom">From</label><span class="sd-field"><input type="date" id="dFrom" /><span class="sd-text" id="dFromText"></span></span>
-          <span class="dash">–</span>
-          <label for="dTo">To</label><span class="sd-field"><input type="date" id="dTo" /><span class="sd-text" id="dToText"></span></span>
+          <label for="dFrom">From:</label><span class="sd-field"><input type="date" id="dFrom" /><span class="sd-text" id="dFromText"></span></span>
+          <span class="dash" aria-hidden="true"></span>
+          <label for="dTo">To:</label><span class="sd-field"><input type="date" id="dTo" /><span class="sd-text" id="dToText"></span></span>
           <button class="x-mini" id="dClear" aria-label="Clear dates" title="Clear dates"></button>
         </div>
       <div class="head-title">
         <h1 id="headTitle">Today</h1>
         <div class="sub" id="headSub">CRM</div>
       </div>
+      <button class="head-btn jump-btn" id="jumpBtn"></button>
       <button class="head-btn" id="refreshBtn" aria-label="Refresh"></button>
       <button class="head-btn primary" id="addBtn" aria-label="Add lead"></button>
     </div>
@@ -929,8 +1019,10 @@
         <div class="search">
           <i data-icon="search"></i>
           <input type="search" id="leadQ" placeholder="Search name, phone, city, product, notes" autocomplete="off" />
+          <button type="button" class="q-clear" id="leadQClear" aria-label="Clear search" title="Clear search"></button>
         </div>
         <button class="toggle on" id="rollupBtn"><span class="dot"></span>Roll-up</button>
+        <button type="button" class="money-btn" id="moneyBtn"></button>
       </div>
       <div class="chips" id="statusChips"></div>
       </div>
@@ -940,7 +1032,7 @@
     <!-- ========== ADD LEAD ========== -->
     <section class="view" id="view-add">
       <form class="panel" id="leadForm" autocomplete="off">
-        <h3>New Opportunity</h3>
+        <div class="form-head"><h3>New Opportunity</h3><button type="button" class="x-btn" id="leadX" aria-label="Cancel and close"></button></div>
         <div class="field"><label for="fName">Customer name *</label><input id="fName" required placeholder="Full name" autocapitalize="words" /></div>
         <div class="row2">
           <div class="field"><label for="fDate">Date</label><input type="date" id="fDate" /></div>
@@ -960,6 +1052,7 @@
         <div class="btn-row">
           <button type="submit" class="btn primary" id="saveNextBtn" data-close="0">Save &amp; add next</button>
           <button type="submit" class="btn" id="saveDoneBtn" data-close="1">Save &amp; view pipeline</button>
+          <button type="button" class="btn" id="leadCancel">Cancel</button>
         </div>
       </form>
     </section>
@@ -983,6 +1076,11 @@
         <div id="themeSoft" class="theme-grid"></div>
         <div class="theme-label">Industrial</div>
         <div id="themeIndustrial" class="theme-grid"></div>
+      </div>
+      <div class="theme-save-bar" id="themeSaveBar">
+        <span id="themeSaveName"></span>
+        <button type="button" class="btn" id="themeCancelBtn">Cancel</button>
+        <button type="button" class="btn primary" id="themeSaveBtn">Save theme</button>
       </div>
       <div class="panel">
         <h3>Connection</h3>
@@ -3363,6 +3461,8 @@ var qrcode = function() {
       right: '<path d="m9 18 6-6-6-6"/>',
       down: '<path d="m6 9 6 6 6-6"/>',
       x: '<path d="M18 6 6 18M6 6l12 12"/>',
+      eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+      eyeOff: '<path d="M3 3l18 18M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7c1.9 0 3.6-.6 5-1.4"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
       phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
       text: '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
       map: '<path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
@@ -3502,13 +3602,23 @@ var qrcode = function() {
     }
 
     /* ================= STATE ================= */
+    // Header filters keep a list of picked values (lower case); older versions saved one value as plain text
+    function loadFilter(key) {
+      let raw = ""; try { raw = localStorage.getItem(key) || ""; } catch (_) {}
+      try { const j = JSON.parse(raw); if (Array.isArray(j)) return j.map(String); } catch (_) {}
+      return raw ? [raw.toLowerCase()] : [];
+    }
     const state = {
       tab: "today",
       leads: [],
       leadsLoaded: false,
       rollup: true,
       status: "all",
-      product: store.get("lghc_crm_product_filter") || "",
+      fProd: loadFilter("lghc_crm_product_filter"),
+      fType: loadFilter("lghc_crm_type_filter"),
+      fPay: loadFilter("lghc_crm_method_filter"),
+      fFunnel: [],
+      hideMoney: store.get("lghc_crm_hide_money") === "1",
       dashDate: todayStr(),
       dash: null,
       collapsed: new Set(JSON.parse(store.get(STORE_COLLAPSED, "[]") || "[]")),
@@ -3539,6 +3649,9 @@ var qrcode = function() {
       const cached = JSON.parse(store.get(STORE_LEADS, "null"));
       if (cached && Array.isArray(cached.leads)) state.leads = cached.leads;
     } catch (_) {}
+    const IS_IPAD = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    // Number boxes: phone/Android get the system number keyboard; iPad has none, so it gets our own pad
+    const NUM_ATTR = IS_IPAD ? 'inputmode="none" data-numpad="1"' : 'inputmode="decimal"';
     const leadByRow = row => state.leads.find(l => l.row === Number(row));
     const leadByName = name => {
       const n = String(name || "").trim().toLowerCase();
@@ -3553,11 +3666,23 @@ var qrcode = function() {
       $("sideMenu").setAttribute("aria-hidden", String(!open));
     }
     function switchTab(tab) {
+      if (tab === "add" && state.tab !== "add") state.prevTab = state.tab;
+      if (tab === "settings" && state.tab !== "settings") state.prevSettingsTab = state.tab;
+      if (state.tab === "settings" && tab !== "settings") revertTheme();
       state.tab = tab;
+      renderThemeSaveBar();
       document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === "view-" + tab));
       document.querySelectorAll(".side-item[data-tab]").forEach(b => b.classList.toggle("active", b.dataset.tab === tab));
       $("headTitle").textContent = TAB_TITLES[tab] || "CRM";
       $("refreshBtn").style.visibility = (tab === "today" || tab === "pipeline") ? "visible" : "hidden";
+      // Beside Refresh: jump between Today and Pipeline
+      const jumpTo = tab === "pipeline" ? "today" : tab === "today" ? "pipeline" : "";
+      $("jumpBtn").style.display = jumpTo ? "" : "none";
+      if (jumpTo) {
+        $("jumpBtn").dataset.goto = jumpTo;
+        $("jumpBtn").innerHTML = icon(jumpTo === "today" ? "sun" : "list", 18) + `<span>${jumpTo === "today" ? "Today" : "Pipeline"}</span>`;
+        $("jumpBtn").setAttribute("aria-label", jumpTo === "today" ? "Go to Today" : "Go to Pipeline");
+      }
       $("addBtn").style.visibility = tab === "add" ? "hidden" : "visible";
       document.body.classList.toggle("on-pipeline", tab === "pipeline");
       openMenu(false);
@@ -3641,9 +3766,11 @@ var qrcode = function() {
       $("todayContainer").innerHTML = secs.map(sec => {
         const rows = sec.rows || [];
         const isOOT = /out of term/i.test(sec.title);
-        const body = rows.length
-          ? `<div class="pipe-head-wrap today-wrap"><div class="ltable pipe-head today-head" style="${tableStyle()}">${tableHead(isOOT ? "Age" : "Date", "Funnel", isOOT ? "Rent" : "Method")}</div></div><div class="ltable today-body" style="${tableStyle()}">${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
-          : `<div class="empty">${esc(sec.errorMsg || "Nothing here")}</div>`;
+        // Header always shows; an empty section gets its message as a row under it
+        const head = `<div class="pipe-head-wrap today-wrap"><div class="ltable pipe-head today-head" style="${tableStyle()}">${tableHead(isOOT ? "Age" : "Date", "Funnel", isOOT ? "Rent" : "Method")}</div></div>`;
+        const body = head + (rows.length
+          ? `<div class="ltable today-body" style="${tableStyle()}">${rows.map(r => oppRow(dashToOpp(r, isOOT))).join("")}</div>`
+          : `<div class="ltable today-body today-empty"><div class="empty-row">${esc(sec.errorMsg || "Nothing here")}</div></div>`);
         return `<div class="section"><div class="section-head"><h2>${esc(label(sec.title))}</h2><span class="count">${rows.length}</span></div>${body}</div>`;
       }).join("") + datalistsHtml();
     }
@@ -3714,16 +3841,24 @@ var qrcode = function() {
     const colNum = letters => String(letters).split("").reduce((a, c) => a * 26 + (c.charCodeAt(0) - 64), 0);
     // T..AA (before Notes = AB): Revenue, Comission, Paid, Install date, Task date, Sta/Inq/Pai.
     // Hidden on the Today screen to keep it compact; Pipeline shows them all.
-    const extrasBefore = () => state.tab === "today" ? [] : state.columns.filter(c => colNum(c.col) < 28);
+    // Revenue, Comission, Paid, Install Date (T–W) and the Status / Inquired / Paid ticks (Y–AA):
+    // one group the eye button hides/shows. Task Date (X) always stays.
+    const MONEY_COLS = new Set(["T", "U", "V", "W", "Y", "Z", "AA"]);
+    // ...and the Type and Method columns (Pipeline only; Today keeps them)
+    const hideTM = () => state.hideMoney && !onToday();
+    const extrasBefore = () => state.tab === "today" ? [] : state.columns.filter(c => colNum(c.col) < 28 && !(state.hideMoney && MONEY_COLS.has(c.col)));
     const onToday = () => state.tab === "today";
     // AG (Bus KM), AP (Vehicle): hidden on the Today screen too, as is the Edit column
     const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28);
     function tableStyle() {
-      const widths = [170, 94, 190, 152, 70, 70, 70, 70]   // Name, Date, Address, Contact, Type, Funnel, $ Method, Product
+      const core = hideTM()
+        ? [170, 94, 190, 152, 70, 70]               // Name, Date, Address, Contact, Funnel, Product
+        : [170, 94, 190, 152, 70, 70, 70, 70];      // Name, Date, Address, Contact, Type, Funnel, $ Method, Product
+      const widths = core
         .concat(extrasBefore().map(colWidth))
         .concat([300])
         .concat(extrasAfter().map(colWidth));
-      const cols = widths.map((w, i) => i === 8 + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
+      const cols = widths.map((w, i) => i === core.length + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
       const minw = widths.reduce((a, b) => a + b, 0) + 10 * (widths.length - 1) + 24;
       return `--cols:${cols};--minw:${minw}px`;
     }
@@ -3734,7 +3869,11 @@ var qrcode = function() {
         : `<div class="x-${esc(c.col)}${CENTER_COLS.has(c.col) ? " center" : ""}" title="Column ${esc(c.col)}">${esc(c.header || c.col)}</div>`;
       return `<div class="lhead">
         <div>Name</div><div class="center">${esc(whenLabel)}</div><div class="center">Address</div>
-        <div class="center">Contact</div><div class="center">Type</div><div class="center">${esc(funnelLabel)}</div><div class="center">${esc(methodLabel)}</div>${onToday() ? `<div class="center">Product</div>` : productHeadFilter()}
+        <div class="center">Contact</div>${onToday()
+          ? `<div class="center">Type</div><div class="center">${esc(funnelLabel)}</div><div class="center">${esc(methodLabel)}</div><div class="center">Product</div>`
+          : hideTM()
+            ? headFilter(funnelLabel, "status") + headFilter("Product", "product")
+            : headFilter("Type", "type") + headFilter(funnelLabel, "status") + headFilter(methodLabel, "payment") + headFilter("Product", "product")}
         ${extrasBefore().map(xh).join("")}
         <div>Notes</div>
         ${(() => {   // "Bus KM" heading merged across Bus KM + Vehicle (no "Vehicle" heading)
@@ -3781,7 +3920,7 @@ var qrcode = function() {
         body = has ? cellSelect(Object.assign({}, o, { canEdit }), "x:" + c.col, v, "product", c.options || [], c.header) : `<span class="dim">—</span>`;
       } else if (canEdit && (c.kind === "currency" || c.kind === "number")) {
         const raw = v === "" || v === null || v === undefined ? "" : (isNaN(Number(v)) ? String(v) : String(c.col === "AG" ? Math.round(Number(v)) : Number(v)));   // Bus KM: no decimals
-        const input = `<input type="text" inputmode="decimal" class="cell-text num" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(raw)}" placeholder="${c.kind === "currency" ? "0.00" : "—"}" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
+        const input = `<input type="text" ${NUM_ATTR} class="cell-text num" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(raw)}" placeholder="${c.kind === "currency" ? "0.00" : "—"}" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
         body = c.kind === "currency" ? `<span class="money-in"><span>$</span>${input}</span>` : input;
       } else if (canEdit && c.kind === "text") {
         body = `<input type="text" class="cell-text" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(v)}" placeholder="—" list="dl-${esc(c.col)}" autocomplete="off" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
@@ -3901,9 +4040,9 @@ var qrcode = function() {
           <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span>${esc(o.addr)}</span></a>` : `<span class="dim">—</span>`}</div>
           <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
           <div class="c-tags">
-            <div class="c-type" data-v="${esc(String(o.type || "").trim().toLowerCase())}">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "type", o.type, "type")}</div>
+            ${hideTM() ? "" : `<div class="c-type" data-v="${esc(String(o.type || "").trim().toLowerCase())}">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "type", o.type, "type")}</div>`}
             <div class="c-funnel" data-v="${esc(String(o.status || "").trim().toLowerCase())}">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "status", o.status, statusClass(o.status))}</div>
-            <div class="c-method" data-v="${esc(String(o.payment || "").trim().toLowerCase())}">${method}</div>
+            ${hideTM() ? "" : `<div class="c-method" data-v="${esc(String(o.payment || "").trim().toLowerCase())}">${method}</div>`}
             <div class="c-prod">${cellSelect(o, "product", o.product, "product")}</div>
           </div>
           <div class="c-ext c-ext1">${extrasBefore().map(c => extraCell(o, c)).join("")}</div>
@@ -3946,20 +4085,20 @@ var qrcode = function() {
       const q = $("leadQ").value.trim().toLowerCase();
       const from = state.from, to = state.to;
       if (from && to && (!l.date || l.date < from || l.date > to)) return false;   // Jamie!C2:C3 only filters when both dates are set
-      if (state.product && String(l.product || "").trim().toLowerCase() !== state.product) return false;
+      const hit = (list, v) => !list.length || list.includes(String(v || "").trim().toLowerCase());
+      if (!hit(state.fProd, l.product) || !hit(state.fType, l.type) || !hit(state.fPay, l.payment)) return false;
       if (!q) return true;
       const qDigits = digits(q);
       const hay = `${l.name} ${l.status} ${l.phone} ${l.email} ${l.addr} ${l.product} ${l.notes}`.toLowerCase();
       return hay.includes(q) || (qDigits.length >= 3 && digits(l.phone).includes(qDigits));
     }
     function visibleLeads() {
-      const st = state.status;
+      const fun = state.fFunnel;
       return state.leads.filter(l => {
         if (!baseMatch(l)) return false;
         const s = String(l.status || "").trim().toLowerCase();
-        if (state.rollup && st === "all" && ROLLUP_HIDDEN.has(s)) return false;
-        if (st !== "all" && s !== st) return false;
-        return true;
+        if (!fun.length) return !(state.rollup && ROLLUP_HIDDEN.has(s));
+        return fun.includes(s);
       });
     }
     function renderChips() {
@@ -3972,28 +4111,93 @@ var qrcode = function() {
       funnels.push(...[...extra.values()].sort((a, b) => a.localeCompare(b)));
       // Buttons not wanted on the Pipeline screen (dash-only placeholders too)
       const NO_CHIP = new Set(["credit decline", "dead", "bogus", "supplies", "canceled order", "returned", "priority"]);
-      const list = ["all", ...funnels.map(f => f.toLowerCase()).filter(f => !NO_CHIP.has(f) && !/^[-–—\s]+$/.test(f) && (counts[f] || state.status === f))];   // no empty buttons
+      const list = ["all", ...funnels.map(f => f.toLowerCase()).filter(f => !NO_CHIP.has(f) && !/^[-–—\s]+$/.test(f) && (counts[f] || state.fFunnel.includes(f)))];   // no empty buttons
       $("statusChips").innerHTML = list.map(s => {
         const label = s === "all" ? "All" : funnels.find(f => f.toLowerCase() === s);
         const n = s === "all" ? "" : (counts[s] ? ` · ${counts[s]}` : "");
-        return `<button class="chip ${state.status === s ? "active" : ""}" data-status="${esc(s)}">${esc(label)}${n}</button>`;
+        return `<button class="chip ${(s === "all" ? !state.fFunnel.length : state.fFunnel.includes(s)) ? "active" : ""}" data-status="${esc(s)}">${esc(label)}${n}</button>`;
       }).join("");
     }
     // Product filter in the Product heading: every product customers have
-    function productHeadFilter() {
+    // Heading on top, filter box underneath (Type, Funnel, Method, Product). Several values can be picked.
+    const HEAD_FILTER = {
+      type:    { key: "fType",   store: "lghc_crm_type_filter" },
+      status:  { key: "fFunnel" },   // same list as the status chips
+      payment: { key: "fPay",    store: "lghc_crm_method_filter" },
+      product: { key: "fProd",   store: "lghc_crm_product_filter" }
+    };
+    function filterValues(field) {
+      const cur = state[HEAD_FILTER[field].key];
       const seen = new Map();
-      state.leads.forEach(l => { const p = String(l.product || "").trim(); if (p && !seen.has(p.toLowerCase())) seen.set(p.toLowerCase(), p); });
-      if (state.product && !seen.has(state.product)) seen.set(state.product, state.product);
-      const list = [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-      const on = Boolean(state.product);
-      return `<div class="center th-filter${on ? " on" : ""}" title="Filter by product">
-        <select class="head-filter" aria-label="Filter by product">
-          <option value="">${on ? "All products" : "Product"}</option>
-          ${list.map(([k, v]) => `<option value="${esc(k)}"${state.product === k ? " selected" : ""}>${esc(v)}</option>`).join("")}
-        </select>
-        <span class="th-funnel" aria-hidden="true"></span>
+      const add = v => { v = String(v || "").trim(); if (v && !/^[-–—\s]+$/.test(v) && !seen.has(v.toLowerCase())) seen.set(v.toLowerCase(), v); };
+      state.leads.forEach(l => add(l[field]));
+      cur.forEach(k => { if (!seen.has(k)) seen.set(k, k); });
+      return [...seen.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+    }
+    function setFilter(field, list) {
+      const f = HEAD_FILTER[field];
+      state[f.key] = list;
+      if (f.store) store.set(f.store, JSON.stringify(list));
+      renderPipeline();
+    }
+    function headFilter(label, field) {
+      const cur = state[HEAD_FILTER[field].key];
+      const names = new Map(filterValues(field));
+      const first = cur.length ? (names.get(cur[0]) || cur[0]) : "";
+      const text = first + (cur.length > 1 ? ` +${cur.length - 1}` : "");
+      return `<div class="center th-filter${cur.length ? " on" : ""}">
+        <span class="th-label">${esc(label)}</span>
+        <span class="th-box"><button type="button" class="head-filter" data-filter="${field}" aria-haspopup="true" aria-label="Filter by ${esc(label)}${cur.length ? ": " + esc(text) : ""}" title="${esc(cur.map(k => names.get(k) || k).join(", "))}"><span class="hf-name">${esc(first)}</span>${cur.length > 1 ? `<span class="hf-more">+${cur.length - 1}</span>` : ""}</button></span>
       </div>`;
     }
+    const filterPop = (() => {
+      const pop = document.createElement("div");
+      pop.className = "hf-pop";
+      let field = null;
+      const draw = () => {
+        const cur = state[HEAD_FILTER[field].key];
+        const list = filterValues(field);
+        pop.innerHTML = `<div class="hf-list">${list.map(([k, v]) => `
+            <label class="hf-item"><input type="checkbox" value="${esc(k)}"${cur.includes(k) ? " checked" : ""} /><span>${esc(v)}</span></label>`).join("") || `<div class="hf-empty">Nothing to filter</div>`}</div>
+          <div class="hf-foot"><button type="button" class="btn" data-hf="clear">Clear</button><button type="button" class="btn primary" data-hf="done">Done</button></div>`;
+      };
+      const place = btn => {
+        const r = btn.getBoundingClientRect();
+        pop.style.top = Math.round(r.bottom + 6) + "px";
+        const w = pop.offsetWidth;
+        pop.style.left = Math.round(Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8)) + "px";
+      };
+      const close = () => { if (!field) return; field = null; pop.classList.remove("open"); };
+      const open = btn => {
+        if (field === btn.dataset.filter) return close();
+        field = btn.dataset.filter;
+        draw();
+        document.body.appendChild(pop);
+        pop.classList.add("open");
+        place(btn);
+      };
+      pop.addEventListener("change", e => {
+        if (!field || !e.target.matches("input[type=checkbox]")) return;
+        setFilter(field, [...pop.querySelectorAll("input:checked")].map(i => i.value));
+      });
+      pop.addEventListener("click", e => {
+        e.stopPropagation();   // taps inside the pop-up never close it
+        const b = e.target.closest("[data-hf]");
+        if (!b) return;
+        if (b.dataset.hf === "clear") { setFilter(field, []); draw(); }
+        else close();
+      });
+      document.addEventListener("click", e => {
+        const btn = e.target.closest && e.target.closest("button.head-filter");
+        if (btn) { open(btn); return; }
+        if (field && !pop.contains(e.target)) close();
+      });
+      window.addEventListener("resize", () => {   // keep it under its button (rotation, Safari toolbars)
+        const btn = field && document.querySelector(`button.head-filter[data-filter="${field}"]`);
+        if (btn) place(btn); else close();
+      });
+      return { close };
+    })();
     function renderPipeline() {
       renderChips();
       const box = $("pipelineContainer");
@@ -4043,7 +4247,7 @@ var qrcode = function() {
       $("sheet").showModal();
       if (focus) setTimeout(() => { const el = $(focus); if (el) el.focus(); }, 60);
     }
-    function closeSheet() { $("sheet").close(); sheetSubmit = null; }
+    function closeSheet() { numpad.close(); $("sheet").close(); sheetSubmit = null; }
 
     function openNote(row) {
       const lead = leadByRow(row);
@@ -4107,7 +4311,7 @@ var qrcode = function() {
         if (c.kind === "select") input = `<select id="${id}"><option value=""></option>${optionList(c.options || [], String(v))}</select>`;
         else if (c.kind === "date") input = `<input type="date" id="${id}" value="${esc(v)}" />`;
         else if (c.kind === "time") input = `<input type="time" id="${id}" value="${esc(fracToInput(v))}" />`;
-        else if (c.kind === "number" || c.kind === "currency") input = `<input type="text" inputmode="decimal" id="${id}" value="${esc(v)}" />`;
+        else if (c.kind === "number" || c.kind === "currency") input = `<input type="text" ${NUM_ATTR} id="${id}" value="${esc(v)}" />`;
         else input = `<input type="text" id="${id}" value="${esc(v)}" />`;
         return `<div class="field"><label for="${id}">${esc(c.header || c.col)} <span class="col-tag">${esc(c.col)}</span></label>${input}</div>`;
       };
@@ -4128,9 +4332,11 @@ var qrcode = function() {
       });
       return out;
     }
+    let sheetRow = 0;
     function openEdit(row) {
       const l = leadByRow(row);
       if (!l) return;
+      sheetRow = l.row;
       openSheet({
         title: "Edit", sub: `${l.name} · row ${l.row}`, submit: "Save changes",
         body: `
@@ -4152,7 +4358,8 @@ var qrcode = function() {
             <div class="field"><label for="edEmail">Email</label><input type="email" id="edEmail" value="${esc(l.email)}" /></div>
           </div>
           <div class="field"><label for="edAddr">Address</label><input id="edAddr" value="${esc(cleanAddr(l.addr))}" /></div>
-          ${editExtrasHtml(l)}`,
+          ${editExtrasHtml(l)}
+          <div class="del-row"><button type="button" class="btn danger" id="edDelete">Delete opportunity</button></div>`,
         onSubmit: async () => {
           const next = {
             name: $("edName").value.trim(), status: $("edStatus").value, product: $("edProduct").value,
@@ -4189,11 +4396,96 @@ var qrcode = function() {
         }
       });
     }
+    // Two taps so a stray touch can't delete anything
+    async function onDeleteTap(btn) {
+      const row = Number(btn.dataset.row);
+      const l = leadByRow(row);
+      if (!l) return;
+      if (!btn.classList.contains("armed")) {
+        btn.classList.add("armed");
+        btn.textContent = `Tap again to delete ${l.name}`;
+        clearTimeout(btn._t);
+        btn._t = setTimeout(() => { btn.classList.remove("armed"); btn.textContent = "Delete opportunity"; }, 4000);
+        return;
+      }
+      clearTimeout(btn._t);
+      btn.disabled = true;
+      btn.textContent = "Deleting…";
+      try {
+        await apiPost({ action: "deleteLead", row: l.row, name: l.name });
+        state.leads = state.leads.filter(x => x !== l);
+        closeSheet();
+        toast(`${l.name} deleted`);
+        rerender();
+        loadLeads(true);   // row numbers below it have shifted
+      } catch (e) {
+        btn.disabled = false;
+        btn.classList.remove("armed");
+        btn.textContent = "Delete opportunity";
+        const msg = e.message === "NO_CONFIG" ? "Connect in Settings first"
+          : /unsupported action/i.test(e.message) ? "Not deleted: Delete isn't set up in Apps Script yet (add deletelead to 10. WebApp.gs and deploy a new version)"
+          : "Not deleted: " + e.message;
+        toast(msg, true, 9000);
+        loadLeads(true);   // pick up the sheet's current rows for the next try
+      }
+    }
     function rerender() {
       store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
       if (state.tab === "pipeline") renderPipeline();
       if (state.tab === "today") loadDashboard();
     }
+
+    /* ================= NUMBER PAD (iPad) ================= */
+    const numpad = (() => {
+      const pad = document.createElement("div");
+      pad.className = "numpad";
+      pad.innerHTML = `<div class="np-grid">
+        <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button><button class="np-fn" data-k="back" aria-label="Delete">⌫</button>
+        <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button><button class="np-fn" data-k="clear">Clear</button>
+        <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button><button class="np-done" data-k="done">Done</button>
+        <button data-k="-">−</button><button data-k="0">0</button><button data-k=".">.</button>
+      </div>`;
+      let el = null, start = "";
+      const finish = () => {
+        if (!el) return;
+        const t = el; el = null;
+        pad.classList.remove("open");
+        if (t.value !== start) t.dispatchEvent(new Event("change", { bubbles: true }));
+      };
+      const press = k => {
+        if (!el) return;
+        let v = el.value;
+        if (k === "done") { el.blur(); return; }
+        if (k === "back") v = v.slice(0, -1);
+        else if (k === "clear") v = "";
+        else if (k === ".") { if (!v.includes(".")) v = (v === "" || v === "-" ? v + "0" : v) + "."; }
+        else if (k === "-") v = v.startsWith("-") ? v.slice(1) : "-" + v;
+        else v += k;
+        el.value = v;
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      };
+      // Keep focus in the box while tapping keys
+      pad.addEventListener("pointerdown", e => {
+        e.preventDefault();
+        const b = e.target.closest("button[data-k]");
+        if (b) press(b.dataset.k);
+      });
+      pad.addEventListener("mousedown", e => e.preventDefault());
+      document.addEventListener("focusin", e => {
+        const t = e.target;
+        if (!(t instanceof HTMLInputElement) || !t.dataset.numpad) return;
+        if (el && el !== t) finish();
+        el = t; start = t.value;
+        (t.closest("dialog") || document.body).appendChild(pad);   // a modal dialog hides anything outside it
+        pad.classList.add("open");
+        requestAnimationFrame(() => {
+          const r = t.getBoundingClientRect();
+          if (r.bottom > window.innerHeight - pad.offsetHeight - 12) t.scrollIntoView({ block: "center", behavior: "smooth" });
+        });
+      });
+      document.addEventListener("focusout", e => { if (e.target === el) finish(); });
+      return { close: () => { if (el) el.blur(); } };
+    })();
 
     /* ================= ADD LEAD ================= */
     function resetLeadForm() {
@@ -4202,6 +4494,10 @@ var qrcode = function() {
       $("fFunnel").innerHTML = optionList(opts("status"), "Appt");
       $("fProd").innerHTML = `<option value=""></option>` + optionList(opts("product"), "");
       $("fPay").innerHTML = `<option value=""></option>` + optionList(opts("payment"), "");
+    }
+    function cancelLead() {
+      resetLeadForm();
+      switchTab(state.prevTab && state.prevTab !== "add" ? state.prevTab : "pipeline");
     }
     let saveClose = false;
     async function submitLead(ev) {
@@ -4733,7 +5029,8 @@ var qrcode = function() {
     THEMES.dark.classic = { classic: true, bg: "#0f172a", card: "#1e293b", border: "#334155", accent: "#38bdf8", lender: "#22c55e" };
     THEMES.light.classic = { classic: true, bg: "#eef2f7", card: "#ffffff", border: "#d6dee8", accent: "#0284c7", lender: "#16a34a" };
     const THEME_VAR_KEYS = ["--bg", "--bg-deep", "--card", "--card-hi", "--line", "--line-soft", "--ink", "--ink-2", "--muted",
-      "--accent", "--accent-strong", "--accent-tint", "--bg-image", "--head-bg", "--on-accent"];
+      "--accent", "--accent-strong", "--accent-tint", "--bg-image", "--head-bg", "--on-accent",
+      "--button-grad", "--pill-bg", "--pill-text", "--pill-border", "--seg-bg", "--seg-text", "--btn2-text", "--btn2-danger"];
     function hexToRgba(hex, alpha) {
       const n = parseInt(hex.replace("#", ""), 16);
       return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
@@ -4763,12 +5060,16 @@ var qrcode = function() {
           "--accent": t.accent, "--accent-strong": t.accent, "--accent-tint": hexA(t.accent, 0.16),
           "--bg-image": t.bgImage || "none",
           "--head-bg": light ? hexA(t.card, 0.92) : hexA(t.footer || t.bg, 0.92),
-          "--on-accent": t.onAccent || "#ffffff"
+          "--on-accent": t.onAccent || "#ffffff",
+          // ComfortCalc extras (Graphite): gradient buttons, white unselected chips/toggles
+          "--button-grad": t.buttonGrad, "--pill-bg": t.pillBg, "--pill-text": t.pillText, "--pill-border": t.pillBorder,
+          "--seg-bg": t.segBg, "--seg-text": t.segText, "--btn2-text": t.btn2Text, "--btn2-danger": t.btn2Danger
         };
         Object.keys(vars).forEach(k => vars[k] && root.style.setProperty(k, vars[k]));
       }
+      root.classList.toggle("tx-grad", Boolean(!t.classic && t.buttonGrad));
+      root.classList.toggle("tx-pills", Boolean(!t.classic && t.pillBg));
       root.style.colorScheme = themeState.mode;
-      store.set(STORE_THEME, JSON.stringify(themeState));
       const barColor = t.classic ? (light ? "#ffffff" : "#0f172a") : (light ? t.card : (t.footer || t.bg));
       $("metaTheme").setAttribute("content", barColor);
       // Native app (iPad / Android): match the status bar (clock, battery) to the theme
@@ -4786,6 +5087,31 @@ var qrcode = function() {
       $("themeToggleLabel").textContent = light ? "Dark theme" : "Light theme";
       document.querySelectorAll("#themeSeg [data-theme]").forEach(b => b.classList.toggle("active", b.dataset.theme === themeState.mode));
       renderThemeSwatches();
+      renderThemeSaveBar();
+    }
+    // Tapping a theme previews it; Save keeps it. Leaving Settings without saving puts the saved theme back.
+    let savedTheme = { mode: "dark", color: "classic" };
+    const themeUnsaved = () => themeState.mode !== savedTheme.mode || themeState.color !== savedTheme.color;
+    function themeName(mode, color) {
+      const all = [CLASSIC, JAMIE, ...THEME_COLORS, ...THEME_GALLERY[mode], ...THEME_BOLD[mode], ...THEME_SOFT[mode], ...THEME_INDUSTRIAL[mode]];
+      const hit = all.find(c => c.key === color);
+      return (hit ? hit.name : color) + " · " + (mode === "light" ? "Light" : "Dark");
+    }
+    function saveTheme() {
+      savedTheme = { mode: themeState.mode, color: themeState.color };
+      store.set(STORE_THEME, JSON.stringify(savedTheme));
+      renderThemeSaveBar();
+    }
+    function revertTheme() {
+      if (themeUnsaved()) applyTheme(savedTheme.mode, savedTheme.color);
+    }
+    function renderThemeSaveBar() {
+      const bar = $("themeSaveBar");
+      if (!bar) return;
+      const on = themeUnsaved() && state.tab === "settings";
+      bar.classList.toggle("open", on);
+      document.body.classList.toggle("theme-previewing", on);
+      if (on) $("themeSaveName").textContent = "Previewing " + themeName(themeState.mode, themeState.color);
     }
     function renderThemeSwatches() {
       if (!$("themeSwatches")) return;
@@ -4806,11 +5132,11 @@ var qrcode = function() {
             </div>
           </button>`;
       };
-      $("themeSwatches").innerHTML = [CLASSIC, JAMIE, ...THEME_COLORS].map(swatch).join("");
+      $("themeSwatches").innerHTML = [CLASSIC, JAMIE, { key: "graphite", name: "Graphite" }, ...THEME_COLORS].map(swatch).join("");
       $("themeGallery").innerHTML = THEME_GALLERY[mode].map(swatch).join("");
       $("themeBold").innerHTML = THEME_BOLD[mode].map(swatch).join("");
       $("themeSoft").innerHTML = THEME_SOFT[mode].map(swatch).join("");
-      $("themeIndustrial").innerHTML = THEME_INDUSTRIAL[mode].map(swatch).join("");
+      $("themeIndustrial").innerHTML = THEME_INDUSTRIAL[mode].filter(c => c.key !== "graphite").map(swatch).join("");
     }
     function applyRange() {
       $("dFrom").value = state.from;
@@ -4864,6 +5190,7 @@ var qrcode = function() {
       $("dayPrev").innerHTML = icon("left", 18);
       $("dayNext").innerHTML = icon("right", 18);
       $("sheetX").innerHTML = icon("x", 18);
+      $("leadX").innerHTML = icon("x", 18);
       $("dClear").innerHTML = icon("x", 16);
       hydrateIcons();
 
@@ -4879,6 +5206,7 @@ var qrcode = function() {
       document.querySelectorAll(".side-item[data-tool]").forEach(b => b.addEventListener("click", () => runTool(b.dataset.tool)));
       document.addEventListener("keydown", e => { if (e.key === "Escape") openMenu(false); });
 
+      // Today / Pipeline jump button: handled by the [data-goto] click handler below
       $("refreshBtn").addEventListener("click", () => {
         if (state.tab === "today") loadDashboard();
         if (state.tab === "pipeline") loadLeads();
@@ -4897,12 +5225,35 @@ var qrcode = function() {
       $("dashDate").addEventListener("change", e => { if (e.target.value) { state.dashDate = e.target.value; loadDashboard(); } });
 
       let qTimer;
-      $("leadQ").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(renderPipeline, 120); });
-      // Product filter lives in the Product column heading
-      document.addEventListener("change", e => {
-        if (!e.target.matches || !e.target.matches("select.head-filter")) return;
-        state.product = e.target.value;
-        store.set("lghc_crm_product_filter", state.product);
+      const syncQClear = () => $("leadQ").parentElement.classList.toggle("has-q", $("leadQ").value !== "");
+      $("leadQ").addEventListener("input", () => { syncQClear(); clearTimeout(qTimer); qTimer = setTimeout(renderPipeline, 120); });
+      $("leadQClear").innerHTML = icon("x", 18);
+      $("leadQClear").addEventListener("click", () => {
+        clearTimeout(qTimer);
+        $("leadQ").value = "";
+        syncQClear();
+        renderPipeline();
+        $("leadQ").focus();
+      });
+      syncQClear();
+      const paintMoneyBtn = () => {
+        const b = $("moneyBtn");
+        b.innerHTML = icon(state.hideMoney ? "eyeOff" : "eye", 18) + "<span>$</span>";
+        b.classList.toggle("off", state.hideMoney);
+        const what = "Type, Method, Revenue, Comission, Paid, Install Date and the Status / Inquired / Paid ticks";
+        b.title = (state.hideMoney ? "Show " : "Hide ") + what;
+        b.setAttribute("aria-label", b.title);
+        b.setAttribute("aria-pressed", String(state.hideMoney));
+      };
+      paintMoneyBtn();
+      $("moneyBtn").addEventListener("click", () => {
+        state.hideMoney = !state.hideMoney;
+        store.set("lghc_crm_hide_money", state.hideMoney ? "1" : "0");
+        if (state.hideMoney) {   // no filtering by a column you can't see
+          state.fType = []; store.set("lghc_crm_type_filter", "[]");
+          state.fPay = []; store.set("lghc_crm_method_filter", "[]");
+        }
+        paintMoneyBtn();
         renderPipeline();
       });
       $("rollupBtn").addEventListener("click", () => {
@@ -4954,7 +5305,7 @@ var qrcode = function() {
       document.addEventListener("click", e => {
         const t = e.target.closest("[data-status],[data-collapse],[data-act],[data-expand],[data-goto],[data-retry]");
         if (!t) return;
-        if (t.dataset.status !== undefined) { state.status = t.dataset.status; renderPipeline(); return; }
+        if (t.dataset.status !== undefined) { state.fFunnel = t.dataset.status === "all" ? [] : [t.dataset.status]; renderPipeline(); return; }
         if (t.dataset.collapse !== undefined) {
           const s = t.dataset.collapse;
           state.collapsed.has(s) ? state.collapsed.delete(s) : state.collapsed.add(s);
@@ -4969,6 +5320,10 @@ var qrcode = function() {
         if (act === "sms") openSms(t.dataset.row, t.dataset.name, t.dataset.phone);
         if (act === "note") openNote(t.dataset.row);
         if (act === "edit") openEdit(t.dataset.row);
+      });
+      $("sheetBody").addEventListener("click", e => {
+        const b = e.target.closest("#edDelete");
+        if (b) { b.dataset.row = b.dataset.row || sheetRow; onDeleteTap(b); }
       });
 
       $("sheetForm").addEventListener("submit", async e => {
@@ -5006,6 +5361,7 @@ var qrcode = function() {
       // Theme
       $("themeToggle").addEventListener("click", () => {
         applyTheme(themeState.mode === "light" ? "dark" : "light");
+        if (state.tab !== "settings") saveTheme();   // the menu's quick switch keeps it straight away
       });
       document.querySelectorAll("#themeSeg [data-theme]").forEach(b => b.addEventListener("click", () => applyTheme(b.dataset.theme)));
       document.addEventListener("click", e => {
@@ -5018,7 +5374,14 @@ var qrcode = function() {
         let saved = { mode: raw === "light" ? "light" : "dark", color: "classic" };
         try { const j = JSON.parse(raw); if (j && j.mode) saved = j; } catch (_) {}
         applyTheme(saved.mode, saved.color);
+        saveTheme();   // what loaded is what's saved (a missing theme falls back to Classic)
       }
+      $("themeSaveBtn").addEventListener("click", () => {
+        saveTheme();
+        toast("Theme saved");
+        switchTab(state.prevSettingsTab || "today");
+      });
+      $("themeCancelBtn").addEventListener("click", revertTheme);
 
       window.addEventListener("resize", () => {
         document.documentElement.style.setProperty("--app-head-h", (document.querySelector("header.app-head") || {}).offsetHeight + "px");
@@ -5046,6 +5409,8 @@ var qrcode = function() {
       });
 
       $("leadForm").addEventListener("submit", submitLead);
+      $("leadCancel").addEventListener("click", cancelLead);
+      $("leadX").addEventListener("click", cancelLead);
       $("saveNextBtn").addEventListener("click", () => { saveClose = false; });
       $("saveDoneBtn").addEventListener("click", () => { saveClose = true; });
       $("fPhone").addEventListener("input", e => { e.target.value = fmtPhoneInput(e.target.value); });
