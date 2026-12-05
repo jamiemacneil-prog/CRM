@@ -703,10 +703,20 @@
     html.theme-jamie .lhead { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; min-height: 64px; }
     html.theme-jamie .lhead > div { justify-content: flex-end; padding-bottom: 8px; border-left-color: #000; }
     html.theme-jamie .lhead > div.center { align-items: center; text-align: center; }
-    /* Statused / Inquire / Paid: slanted labels on blue, like row 8 */
-    html.theme-jamie .lhead > .hb { background: #6d9eeb; color: #000; font-weight: 600; justify-content: center; align-items: center; padding: 4px 0; overflow: hidden; }
+    /* Statused / Inquire / Paid: like row 8 in the sheet (text rotation 60°): a straight blue foot, then a blue
+       band leaning right at 60°, with the words running up it. The band hangs over into the Notes heading. */
+    html.theme-jamie .lhead > .hb { position: relative; background: #000; color: #000; font-weight: 600; padding: 0; overflow: visible; border-left: 0; }
+    html.theme-jamie .lhead > .hb::before, html.theme-jamie .lhead > .hb::after {
+      content: ""; position: absolute; z-index: 1; left: 0; right: 0; background: #6d9eeb; border-left: 1px solid #000; pointer-events: none;
+    }
+    html.theme-jamie .lhead > .hb::after { bottom: 0; height: var(--hb-foot, 16px); }
+    html.theme-jamie .lhead > .hb::before { bottom: calc(var(--hb-foot, 16px) - 1px); top: 0; transform: skewX(-30deg); transform-origin: 0 100%; }
+    html.theme-jamie .lhead > .hb + div:not(.hb) { padding-left: 46px; }   /* Notes heading clear of the leaning band */
     html.theme-jamie .lhead > .hb .hb-short { display: none; }
-    html.theme-jamie .lhead > .hb .hb-full { display: block; writing-mode: vertical-rl; transform: rotate(205deg); white-space: nowrap; font-size: 12px; }
+    html.theme-jamie .lhead > .hb .hb-full {
+      display: block; position: absolute; z-index: 1; left: 21px; bottom: calc(var(--hb-foot, 16px) + 3px);
+      transform-origin: 0 100%; transform: rotate(-60deg); white-space: nowrap; font-size: 12px; line-height: 14px;
+    }
     html.theme-jamie .section-head h2 { text-transform: none; letter-spacing: 0; font-size: 19px; font-weight: 800; }
     html.theme-jamie .section-head { padding: 10px 12px; }
     /* Cream rows */
@@ -4399,7 +4409,7 @@ var qrcode = function() {
     window.addEventListener("resize", () => setKmShift());
     function setKmShift() {
       const box = $("pipelineContainer");
-      const t = box && [...box.querySelectorAll(".section .ltable")].find(x => x.clientWidth > 0);   // a closed section's table has no size
+      const t = box && box.querySelector(".pipe-head");   // the header is always drawn and scrolls with the rows (same overflow)
       if (!t) return;
       box.style.setProperty("--km-shift", Math.max(0, t.scrollWidth - t.clientWidth - t.scrollLeft) + "px");
     }
