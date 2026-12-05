@@ -690,6 +690,8 @@
     html.theme-jamie .lhead > div { border-left-color: #434343; padding-top: 8px; padding-bottom: 8px; }
     html.theme-jamie .lhead > div.center { align-items: center; }
     html.theme-jamie .lhead > div:first-child, html.theme-jamie .lrow > .c-name { border-left: 0; margin-left: 0; padding-left: 12px; }
+    /* The grid rule above outranks .c-name, which left a 1px line beside the card's 3px border (4px on the left, 3px elsewhere) */
+    html.theme-jamie .lrow > .c-name:not(.c-tags):not(.c-ext) { border-left: 0; }
     html.theme-jamie .lrow > div.c-contact:not(.c-tags):not(.c-ext) { flex-direction: row; align-items: center; justify-content: center; gap: 6px; }
     html.theme-jamie .lrow > div.c-tools:not(.c-tags):not(.c-ext) { flex-direction: row; align-items: center; justify-content: center; }
     html.theme-jamie .lrow > .c-ext > .c-x { flex-direction: row; align-items: center; }
@@ -943,6 +945,13 @@
     html.theme-jamie .ltable.pipe-head { border-radius: 14px; border-bottom: 3px solid #000; }
     html.theme-jamie .today-wrap .ltable.pipe-head { border-radius: 14px 14px 0 0; border-bottom: 0; }
     html.theme-jamie .ltable.pipe-head .lhead, html.theme-jamie .today-wrap .ltable.pipe-head .lhead { border-radius: inherit; }
+    /* Pipeline header as two boxes: Name … Notes, then Bus KM on its own across the grey gap (lines up with the rows) */
+    html.theme-jamie #view-pipeline .ltable.pipe-head { background: transparent; border: 0; padding: 0 3px; }
+    html.theme-jamie #view-pipeline .ltable.pipe-head .lhead { background: transparent; border-bottom: 0; }
+    html.theme-jamie #view-pipeline .pipe-head .lhead > div:not(.hb) { background: #000; }
+    html.theme-jamie #view-pipeline .pipe-head .lhead > div:first-child { border-radius: 14px 0 0 14px; margin-left: -3px; left: -3px; padding-left: 15px; }
+    html.theme-jamie #view-pipeline .pipe-head .lhead > .h-notes { border-radius: 0 14px 14px 0; }
+    html.theme-jamie #view-pipeline .pipe-head .lhead > .x-AG { border-left: 0; box-shadow: none; margin-left: 12px; margin-right: -3px; border-radius: 14px; padding-left: 6px; }
     html.theme-jamie .stat, html.theme-jamie .panel { border-radius: 14px; }
   
     /* ---------- Theme preview: Save bar ---------- */
@@ -3985,7 +3994,7 @@ var qrcode = function() {
             ? headFilter(funnelLabel, "status") + headFilter("Product", "product")
             : headFilter("Type", "type") + headFilter(funnelLabel, "status") + headFilter(methodLabel, "payment") + headFilter("Product", "product")}
         ${extrasBefore().map(xh).join("")}
-        <div>Notes</div>
+        <div class="h-notes">Notes</div>
         ${(() => {   // "Bus KM" heading merged across Bus KM + Vehicle (no "Vehicle" heading)
           const after = extrasAfter(), hasAP = after.some(c => c.col === "AP");
           return after.map(c => c.col === "AP" && hasAP && after.some(x => x.col === "AG") ? ""
