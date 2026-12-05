@@ -402,7 +402,7 @@
     .ltable .ibtn.call, .ltable .ibtn.text, .ltable .ibtn.mail {
       color: #fff; border: 1px solid transparent;
       background: var(--fill) padding-box, var(--edge) border-box;
-      transition: filter 120ms ease, box-shadow 120ms ease;
+      transition: filter 120ms ease, box-shadow 120ms ease, background 120ms ease;
     }
     .ltable .ibtn.call {
       --fill: linear-gradient(180deg, #22c55e 0%, #16a34a 55%, #15803d 100%);
@@ -414,14 +414,16 @@
       --edge: linear-gradient(180deg, #7dd3fc 0%, #0284c7 50%, #0c4a6e 100%);
       box-shadow: 0 1px 2px rgba(2, 132, 199, 0.35);
     }
-    .ltable .ibtn.mail {   /* Microsoft blue */
-      --fill: linear-gradient(180deg, #2b88d8 0%, #0078d4 55%, #005a9e 100%);
-      --edge: linear-gradient(180deg, #8cc6f5 0%, #0078d4 50%, #004578 100%);
-      box-shadow: 0 1px 2px rgba(0, 120, 212, 0.35);
+    .ltable .ibtn.mail {   /* the blue from Jamie's reference: gradient #2463E7 → #164CC3, edge #3F75F4 → #0438A9 */
+      --fill: linear-gradient(180deg, #2463e7 0%, #164cc3 100%);
+      --edge: linear-gradient(180deg, #3f75f4 0%, #2562ea 35%, #154bc3 70%, #0438a9 100%);
+      border-width: 1.5px;
+      box-shadow: 0 1px 2px rgba(22, 76, 195, 0.35);
     }
     /* A mild lift when the mouse is over them (not on touch screens, where hover would stick) */
     @media (hover: hover) {
-      .ltable .ibtn.call:hover, .ltable .ibtn.text:hover, .ltable .ibtn.mail:hover { filter: brightness(1.1) saturate(1.05); }
+      .ltable .ibtn.call:hover, .ltable .ibtn.text:hover { filter: brightness(1.1) saturate(1.05); }
+      .ltable .ibtn.mail:hover { --fill: linear-gradient(#114ac0, #114ac0); }   /* hover: solid deeper blue, same gradient edge */
     }
     .ltable .ibtn.call:active, .ltable .ibtn.text:active, .ltable .ibtn.mail:active { filter: brightness(0.9); }
     .ltable .ibtn.off { background: #f1f5f9; border-color: #e2e8f0; color: #94a3b8; opacity: 1; box-shadow: none; }
