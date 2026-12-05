@@ -4738,36 +4738,46 @@ var qrcode = function() {
       switchTab(state.prevTab && state.prevTab !== "add" ? state.prevTab : "pipeline");
     }
     let saveClose = false;
-    async function submitLead(ev) {
+    // Saves in the background: the form clears (or Pipeline opens) at once; the lead shows when the sheet is done.
+    // If the sheet refuses, the lead goes back into the Add form so nothing typed is lost.
+    const LEAD_FIELDS = ["fName", "fDate", "fTime", "fPhone", "fEmail", "fAddr", "fFunnel", "fProd", "fPay", "fNotes"];
+    function submitLead(ev) {
       ev.preventDefault();
       const name = $("fName").value.trim();
       if (!name) { $("fName").focus(); return; }
-      const btns = [$("saveNextBtn"), $("saveDoneBtn")];
-      btns.forEach(b => b.disabled = true);
-      toast("Saving lead…");
-      try {
-        const notes = $("fNotes").value.trim();
-        const stamp = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
-        await apiPost({
-          action: "createLead",
-          lead: {
-            name, rawDate: $("fDate").value, time: $("fTime").value,
-            phone: $("fPhone").value.trim(), email: $("fEmail").value.trim(), addr: $("fAddr").value.trim(),
-            funnel: $("fFunnel").value, prod: $("fProd").value, payment: $("fPay").value, type: "Web",
-            notes: notes ? `${stamp} - ${notes}` : "",
-            closeAction: saveClose
+      const draft = {};
+      LEAD_FIELDS.forEach(id => { draft[id] = $(id).value; });
+      const notes = $("fNotes").value.trim();
+      const stamp = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
+      const lead = {
+        name, rawDate: $("fDate").value, time: $("fTime").value,
+        phone: $("fPhone").value.trim(), email: $("fEmail").value.trim(), addr: $("fAddr").value.trim(),
+        funnel: $("fFunnel").value, prod: $("fProd").value, payment: $("fPay").value, type: "Web",
+        notes: notes ? `${stamp} - ${notes}` : "",
+        closeAction: saveClose
+      };
+      resetLeadForm();
+      toast(`Saving ${name}…`, false, 60000);
+      if (saveClose) switchTab("pipeline");
+      else $("fName").focus();
+      apiPost({ action: "createLead", lead })
+        .then(() => {
+          toast(`${name} added`);
+          loadLeads(true);   // fetch the list now that the sheet has the new row
+        })
+        .catch(e => {
+          const blank = !$("fName").value.trim();
+          if (blank) {
+            const pick = (id, v) => {   // dropdowns: add the value back if the list was rebuilt without it
+              const el = $(id);
+              if (el.tagName === "SELECT" && v && ![...el.options].some(o => o.value === v)) el.insertAdjacentHTML("beforeend", optionList([v], v));
+              el.value = v;
+            };
+            LEAD_FIELDS.forEach(id => pick(id, draft[id]));
           }
+          const why = e.message === "NO_CONFIG" ? "connect in Settings first" : e.message;
+          toast(`${name} was NOT saved: ${why}.` + (blank ? " It's back in Add Lead." : ""), true, 10000);
         });
-        toast(`${name} added`);
-        resetLeadForm();
-        state.leadsLoaded = false;
-        if (saveClose) switchTab("pipeline");
-        else { $("fName").focus(); loadLeads(true); }
-      } catch (e) {
-        toast(e.message === "NO_CONFIG" ? "Connect in Settings first" : "Error: " + e.message, true, 6000);
-      } finally {
-        btns.forEach(b => b.disabled = false);
-      }
     }
 
     /* ================= TOOLS ================= */
