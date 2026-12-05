@@ -956,6 +956,9 @@
     .lhead > .merged-km { text-align: center; justify-content: center; align-items: center; }
     .lrow .c-x.x-AP .cell-text { width: 100%; padding-left: 2px; padding-right: 2px; text-align: center; }
     html.theme-jamie .lrow > .c-ext > .c-x.x-AP { padding-left: 3px; padding-right: 3px; }
+    /* Vehicle: centred whether it's a box to type in or plain text (read-only / formula column) */
+    .lrow .c-x.x-AP, html.theme-jamie .lrow > .c-ext > .c-x.x-AP { justify-content: center; text-align: center; }
+    .lrow .c-x.x-AP .xval, .lrow .c-x.x-AP .dim { width: 100%; text-align: center; }
   
     /* Type / Funnel / Method / Product: heading, then a filter box under it, inside the header bar */
     .lhead > .th-filter { display: flex; align-self: stretch; flex-direction: column; justify-content: flex-end; align-items: center; gap: 5px; }
