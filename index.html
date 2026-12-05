@@ -952,6 +952,24 @@
     html.theme-jamie #view-pipeline .pipe-head .lhead > div:first-child { border-radius: 14px 0 0 14px; margin-left: -3px; left: -3px; padding-left: 15px; }
     html.theme-jamie #view-pipeline .pipe-head .lhead > .h-notes { border-radius: 0 14px 14px 0; }
     html.theme-jamie #view-pipeline .pipe-head .lhead > .x-AG { border-left: 0; box-shadow: none; margin-left: 12px; margin-right: -3px; border-radius: 14px; padding-left: 6px; }
+    /* Pipeline cards split in two like the header: a grey gap (12px, the rows' own Bus KM gap) cuts through the
+       blue bar, the rows and the bottom border, with rounded corners each side. Drawn over the card and moved with
+       the sideways scroll (--km-shift = how far the Bus KM columns are from fully scrolled in). */
+    @media (min-width: 701px) {
+      html.theme-jamie #pipelineContainer.has-km .section { position: relative; overflow: clip; }
+      html.theme-jamie #pipelineContainer.has-km .section::after {
+        content: ""; position: absolute; top: 0; bottom: 0; width: 40px; z-index: 6; pointer-events: none;
+        right: calc(89px - var(--km-shift, 0px));
+        --g: #b5bbbf;
+        background:
+          radial-gradient(circle at 0 14px, transparent 11px, #000 11px, #000 14px, var(--g) 14px) left top / 14px 14px no-repeat,
+          radial-gradient(circle at 14px 14px, transparent 11px, #000 11px, #000 14px, var(--g) 14px) right top / 14px 14px no-repeat,
+          radial-gradient(circle at 0 0, transparent 11px, #000 11px, #000 14px, var(--g) 14px) left bottom / 14px 14px no-repeat,
+          radial-gradient(circle at 14px 0, transparent 11px, #000 11px, #000 14px, var(--g) 14px) right bottom / 14px 14px no-repeat,
+          linear-gradient(to right, transparent 11px, #000 11px, #000 14px, var(--g) 14px, var(--g) 26px, #000 26px, #000 29px, transparent 29px) center / 100% calc(100% - 28px) no-repeat,
+          linear-gradient(var(--g), var(--g)) center / 12px 100% no-repeat;
+      }
+    }
     html.theme-jamie .stat, html.theme-jamie .panel { border-radius: 14px; }
   
     /* ---------- Theme preview: Save bar ---------- */
@@ -4372,8 +4390,18 @@ var qrcode = function() {
       pipeDraw = { sig, shown: 0, searching, parts: groups.map((key, i) => ({ list: byKey[key], done: 0, table: box.querySelector(`.ltable[data-sec-idx="${i}"]`) })) };
       drawMoreRows(Math.max(PIPE_FIRST_ROWS, keep));
       if (state.scrollX) box.querySelectorAll(".ltable").forEach(t => { t.scrollLeft = state.scrollX; });
+      box.classList.toggle("has-km", extrasAfter().some(c => c.col === "AG"));
+      setKmShift();
       watchPipeEnd();
       updateSub();
+    }
+    // How far the Bus KM columns are from fully scrolled in (moves the gap drawn across each Pipeline card)
+    window.addEventListener("resize", () => setKmShift());
+    function setKmShift() {
+      const box = $("pipelineContainer");
+      const t = box && [...box.querySelectorAll(".section .ltable")].find(x => x.clientWidth > 0);   // a closed section's table has no size
+      if (!t) return;
+      box.style.setProperty("--km-shift", Math.max(0, t.scrollWidth - t.clientWidth - t.scrollLeft) + "px");
     }
     // Clear lights up when any filter, search, date or Roll-up off would be undone by it
     function paintClearBtn() {
@@ -5591,7 +5619,7 @@ var qrcode = function() {
           state.collapsed.has(s) ? state.collapsed.delete(s) : state.collapsed.add(s);
           store.set(STORE_COLLAPSED, JSON.stringify([...state.collapsed]));
           t.closest(".section").classList.toggle("collapsed");
-          if (state.tab === "pipeline") topUpPipeline();   // an opened section draws its rows now
+          if (state.tab === "pipeline") { topUpPipeline(); setKmShift(); }   // an opened section draws its rows now
           return;
         }
         if (t.dataset.expand !== undefined) { t.classList.toggle("open"); return; }
@@ -5689,6 +5717,7 @@ var qrcode = function() {
         const view = t.closest(".view");
         if (view) view.querySelectorAll(".ltable").forEach(o => { if (o !== t) o.scrollLeft = t.scrollLeft; });
         state.scrollX = t.scrollLeft;
+        if (t.closest("#pipelineContainer")) setKmShift();
         requestAnimationFrame(() => { syncing = false; });
       }, true);
 
