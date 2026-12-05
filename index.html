@@ -675,7 +675,8 @@
     html.theme-jamie .ltable .lrow:last-child { border-bottom: 0; }
     html.theme-jamie .ltable .lrow:hover { background: #f3f3f3; }
     html.theme-jamie .ltable .lrow.today { background: #fff2cc; }
-    html.theme-jamie .ltable .lrow.today::before { background: #1c4587; }
+    /* No strip beside today's rows: inside the 3px border it made that edge look twice as thick (yellow + blue date already mark today) */
+    html.theme-jamie .ltable .lrow.today::before { display: none; }
     html.theme-jamie .ltable .c-name b, html.theme-jamie .ltable .c-when b, html.theme-jamie .ltable .c-addr a { color: #000; }
     html.theme-jamie .ltable .c-when.is-today b { color: #1c4587; }
     /* Spreadsheet grid: a thin black line between every cell */
