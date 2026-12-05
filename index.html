@@ -963,21 +963,49 @@
     html.theme-jamie #view-pipeline .pipe-head .lhead > .h-notes { border-radius: 0 14px 14px 0; }
     html.theme-jamie #view-pipeline .pipe-head .lhead > .x-AG { border-left: 0; box-shadow: none; margin-left: 12px; margin-right: -3px; border-radius: 14px; padding-left: 6px; }
     /* Pipeline cards split in two like the header: a grey gap (12px, the rows' own Bus KM gap) cuts through the
-       blue bar, the rows and the bottom border, with rounded corners each side. Drawn over the card and moved with
-       the sideways scroll (--km-shift = how far the Bus KM columns are from fully scrolled in). */
+       blue bar, the rows and the bottom border, with rounded corners each side. Drawn over the bar and over the
+       rows separately (the bar is frozen while scrolling) and moved with the sideways scroll
+       (--km-shift = how far the Bus KM columns are from fully scrolled in). */
     @media (min-width: 701px) {
       html.theme-jamie #pipelineContainer.has-km .section { position: relative; overflow: clip; }
-      html.theme-jamie #pipelineContainer.has-km .section::after {
-        content: ""; position: absolute; top: 0; bottom: 0; width: 40px; z-index: 6; pointer-events: none;
-        right: calc(89px - var(--km-shift, 0px));
-        --g: #b5bbbf;
+      html.theme-jamie #pipelineContainer.has-km .sec-body { position: relative; }
+      html.theme-jamie #pipelineContainer.has-km .sec-body::after,
+      html.theme-jamie #pipelineContainer.has-km .section-head::after {
+        content: ""; position: absolute; width: 40px; z-index: 6; pointer-events: none; --g: #b5bbbf;
+        --c-tl: radial-gradient(circle at 0 14px, transparent 11px, #000 11px, #000 14px, var(--g) 14px) left top / 14px 14px no-repeat;
+        --c-tr: radial-gradient(circle at 14px 14px, transparent 11px, #000 11px, #000 14px, var(--g) 14px) right top / 14px 14px no-repeat;
+        --c-bl: radial-gradient(circle at 0 0, transparent 11px, #000 11px, #000 14px, var(--g) 14px) left bottom / 14px 14px no-repeat;
+        --c-br: radial-gradient(circle at 14px 0, transparent 11px, #000 11px, #000 14px, var(--g) 14px) right bottom / 14px 14px no-repeat;
+        --lines: linear-gradient(to right, transparent 11px, #000 11px, #000 14px, var(--g) 14px, var(--g) 26px, #000 26px, #000 29px, transparent 29px);
+        --gap: linear-gradient(var(--g), var(--g)) center / 12px 100% no-repeat;
+      }
+      /* Rows: straight down from the bar, rounded at the bottom */
+      html.theme-jamie #pipelineContainer.has-km .sec-body::after {
+        top: 0; bottom: 0; right: calc(89px - var(--km-shift, 0px));
+        background: var(--c-bl), var(--c-br), var(--lines) top / 100% calc(100% - 14px) no-repeat, var(--gap);
+      }
+      /* Blue bar (its own 3px border, so 3px less in): rounded at the top; at the bottom too when the section is closed */
+      html.theme-jamie #pipelineContainer.has-km .section-head::after {
+        top: -3px; bottom: -1px; right: calc(86px - var(--km-shift, 0px));
+        background: var(--c-tl), var(--c-tr), var(--lines) bottom / 100% calc(100% - 14px) no-repeat, var(--gap);
+      }
+      html.theme-jamie #pipelineContainer.has-km .section.collapsed .section-head::after {
+        bottom: -3px;
+        background: var(--c-tl), var(--c-tr), var(--c-bl), var(--c-br), var(--lines) center / 100% calc(100% - 28px) no-repeat, var(--gap);
+      }
+      /* Each section bar stays frozen under the column headings until its last row has scrolled past */
+      html.theme-jamie #view-pipeline .section-head {
+        position: -webkit-sticky; position: sticky; z-index: 15;
+        top: calc(var(--app-head-h, 64px) + var(--pipe-tools-h, 0px) + var(--pipe-headrow-h, 0px));
+      }
+      /* The gap under the column headings is part of the frozen header, so rows never show in it */
+      html.theme-jamie #view-pipeline .pipe-head-wrap:not(.today-wrap) { margin-bottom: 0; padding-bottom: 14px; }
+      /* Rounded top corners of a frozen bar: paint outside the curve in the page colour so rows don't show there */
+      html.theme-jamie #view-pipeline .section:not(.collapsed) .section-head::before {
+        content: ""; position: absolute; left: -3px; right: -3px; top: -3px; height: 14px; pointer-events: none; z-index: 5;
         background:
-          radial-gradient(circle at 0 14px, transparent 11px, #000 11px, #000 14px, var(--g) 14px) left top / 14px 14px no-repeat,
-          radial-gradient(circle at 14px 14px, transparent 11px, #000 11px, #000 14px, var(--g) 14px) right top / 14px 14px no-repeat,
-          radial-gradient(circle at 0 0, transparent 11px, #000 11px, #000 14px, var(--g) 14px) left bottom / 14px 14px no-repeat,
-          radial-gradient(circle at 14px 0, transparent 11px, #000 11px, #000 14px, var(--g) 14px) right bottom / 14px 14px no-repeat,
-          linear-gradient(to right, transparent 11px, #000 11px, #000 14px, var(--g) 14px, var(--g) 26px, #000 26px, #000 29px, transparent 29px) center / 100% calc(100% - 28px) no-repeat,
-          linear-gradient(var(--g), var(--g)) center / 12px 100% no-repeat;
+          radial-gradient(circle at 14px 14px, transparent 13.5px, var(--bg) 14px) left top / 14px 14px no-repeat,
+          radial-gradient(circle at 0 14px, transparent 13.5px, var(--bg) 14px) right top / 14px 14px no-repeat;
       }
     }
     html.theme-jamie .stat, html.theme-jamie .panel { border-radius: 14px; }
@@ -4401,12 +4429,18 @@ var qrcode = function() {
       drawMoreRows(Math.max(PIPE_FIRST_ROWS, keep));
       if (state.scrollX) box.querySelectorAll(".ltable").forEach(t => { t.scrollLeft = state.scrollX; });
       box.classList.toggle("has-km", extrasAfter().some(c => c.col === "AG"));
+      const hw = box.querySelector(".pipe-head-wrap");
+      document.documentElement.style.setProperty("--pipe-headrow-h", (hw ? hw.offsetHeight : 0) + "px");
       setKmShift();
       watchPipeEnd();
       updateSub();
     }
     // How far the Bus KM columns are from fully scrolled in (moves the gap drawn across each Pipeline card)
-    window.addEventListener("resize", () => setKmShift());
+    window.addEventListener("resize", () => {
+      setKmShift();
+      const hw = document.querySelector("#pipelineContainer .pipe-head-wrap");
+      if (hw) document.documentElement.style.setProperty("--pipe-headrow-h", hw.offsetHeight + "px");
+    });
     function setKmShift() {
       const box = $("pipelineContainer");
       const t = box && box.querySelector(".pipe-head");   // the header is always drawn and scrolls with the rows (same overflow)
