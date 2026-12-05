@@ -891,6 +891,25 @@
     .ltable .lrow .pick::after { display: none !important; }
     .ltable .lrow .pick select { width: 100%; padding: 2px 2px !important; height: auto; min-height: 24px; border-radius: 3px; }
     .ltable .lrow .pill { background: transparent !important; border: 0 !important; padding: 0 !important; height: auto; border-radius: 0; color: inherit; }
+    /* Type / Funnel / Method / Product: text wraps (like the sheet's Wrap); the dropdown is invisible on top of it */
+    .ltable .lrow .pick.wrap { display: flex; align-items: center; justify-content: center; min-height: 24px; }
+    .ltable .lrow .pick.wrap .pick-text {
+      display: block; width: 100%; padding: 2px; border-radius: 3px; text-align: center; pointer-events: none;
+      white-space: normal; overflow-wrap: anywhere; line-height: 1.2; font-size: 11.5px; font-weight: 700;
+    }
+    .ltable .lrow .pick.wrap select { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; opacity: 0; cursor: pointer; }
+    .ltable .lrow .pick.wrap:hover .pick-text { background: rgba(0, 0, 0, 0.06); }
+    .ltable .lrow .pick.wrap:focus-within { outline: 2px solid #1a73e8; outline-offset: -2px; border-radius: 3px; }
+    /* Method: a text box can't wrap either, so its text shows wrapped on top until the box is tapped to type in */
+    .lrow .c-method .pay-wrap { position: relative; display: block; width: 100%; }
+    .lrow .c-method .pay-shown {
+      position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
+      text-align: center; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; font-size: 11px; font-weight: 600; letter-spacing: -0.1px; padding: 0 1px;
+    }
+    .lrow .c-method .pay-wrap:not(:focus-within) .pay-text { color: transparent !important; }
+    .lrow .c-method .pay-wrap:not(:focus-within) .pay-text::placeholder { color: transparent; }
+    .lrow .c-method .pay-wrap:focus-within .pay-shown { display: none; }
+    .ltable .lrow .c-tags .pill { white-space: normal; text-align: center; justify-content: center; line-height: 1.2; }
     .ltable .lrow .cell-text, .ltable .lrow .cell-date {
       background: transparent !important; border: 1px solid transparent !important; border-radius: 3px; box-shadow: none !important;
     }
@@ -4105,10 +4124,25 @@ var qrcode = function() {
       list = list || opts(field);
       label = label || FIELD_LABEL[field] || field;
       const all = v && !list.some(x => x.toLowerCase() === v.toLowerCase()) ? [v, ...list] : list;
-      return `<span class="pick ${cls}"><select class="cell-select" data-field="${esc(field)}" data-row="${o.row}" aria-label="${esc(label)} for ${esc(o.name)}">
-        <option value="">${field === "payment" ? "$ —" : "—"}</option>
+      // Type / Funnel / Method / Product wrap like the sheet: the value shows as wrapping text, and the
+      // (invisible) dropdown lies over it, so tapping still opens the list
+      const wrap = !String(field).startsWith("x:");
+      const blank = field === "payment" ? "$ —" : "—";
+      const shown = all.find(x => x.toLowerCase() === v.toLowerCase()) || "";
+      return `<span class="pick ${cls}${wrap ? " wrap" : ""}">${wrap ? `<span class="pick-text">${esc(shown || blank)}</span>` : ""}<select class="cell-select" data-field="${esc(field)}" data-row="${o.row}" aria-label="${esc(label)} for ${esc(o.name)}">
+        <option value="">${blank}</option>
         ${all.map(x => `<option${x.toLowerCase() === v.toLowerCase() ? " selected" : ""}>${esc(x)}</option>`).join("")}
       </select></span>`;
+    }
+    // Method box: the wrapped text shown over it follows what's typed
+    function syncPayText(inp) {
+      const t = inp && inp.parentElement && inp.parentElement.querySelector(":scope > .pay-shown");
+      if (t) t.textContent = String(inp.value || "").trim() || "—";
+    }
+    // Keep a wrapping dropdown's visible text in step with what's chosen
+    function syncPick(sel) {
+      const t = sel && sel.parentElement && sel.parentElement.querySelector(":scope > .pick-text");
+      if (t) t.textContent = sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : "";
     }
     function fmtExtra(c, v) {
       if (v === "" || v === null || v === undefined) return "";
@@ -4188,7 +4222,7 @@ var qrcode = function() {
           }
         }
         if (field === "status") {
-          el.parentElement.className = "pick " + statusClass(value);
+          el.parentElement.className = "pick " + statusClass(value) + (el.parentElement.classList.contains("wrap") ? " wrap" : "");
           renderChips();
         }
         store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
@@ -4201,6 +4235,8 @@ var qrcode = function() {
         }
       } catch (e) {
         if (el.type === "checkbox") el.checked = prev === true; else el.value = prev ?? "";
+        if (el.tagName === "SELECT") syncPick(el);
+        if (el.classList.contains("pay-text")) syncPayText(el);
         toast(e.message === "NO_CONFIG" ? "Connect in Settings first" : "Not saved: " + e.message, true, 6000);
       } finally {
         el.disabled = false;
@@ -4249,7 +4285,7 @@ var qrcode = function() {
       const method = o.paymentIsMoney
         ? (o.payment ? `<span class="pill money">${esc(o.payment)}</span>` : `<span class="dim">—</span>`)
         : (o.row && o.canEdit
-          ? `<input type="text" class="cell-text pay-text" data-field="payment" data-row="${o.row}" value="${esc(o.payment || "")}" placeholder="—" list="dl-payment" autocomplete="off" aria-label="Method for ${esc(o.name)}" />`
+          ? `<span class="pay-wrap"><span class="pay-shown">${esc(o.payment || "—")}</span><input type="text" class="cell-text pay-text" data-field="payment" data-row="${o.row}" value="${esc(o.payment || "")}" placeholder="—" list="dl-payment" autocomplete="off" aria-label="Method for ${esc(o.name)}" /></span>`
           : (o.payment ? `<span class="xval">${esc(o.payment)}</span>` : `<span class="dim">—</span>`));
       return `
         <div class="lrow ${o.today ? "today" : ""}">
@@ -5744,6 +5780,7 @@ var qrcode = function() {
         const cell = e.target.matches && e.target.matches("select.cell-select, input.pay-text") && e.target.closest("[data-v]");
         if (cell) cell.dataset.v = String(e.target.value || "").trim().toLowerCase();
       });
+      document.addEventListener("input", e => { if (e.target.classList && e.target.classList.contains("pay-text")) syncPayText(e.target); });
       $("dFrom").addEventListener("change", e => setRange(e.target.value, state.to));
       $("dTo").addEventListener("change", e => setRange(state.from, e.target.value));
       $("dClear").addEventListener("click", () => setRange("", ""));
@@ -5810,6 +5847,7 @@ var qrcode = function() {
       // Inline Funnel / $ Method / Product dropdowns
       document.addEventListener("change", e => {
         const el = e.target.closest && e.target.closest("select.cell-select, input.cell-check, input.cell-date, input.cell-text");
+        if (el && el.tagName === "SELECT") syncPick(el);
         if (el) onCellChange(el);
       });
 
