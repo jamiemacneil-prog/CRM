@@ -3719,6 +3719,7 @@ var qrcode = function() {
     const firstName = name => String(name || "").trim().split(/\s+/)[0] || "";
     const digits = s => String(s || "").replace(/\D/g, "");
 
+    const STORE_DASH_CACHE = "lghc_crm_dash_cache";
     const store = {
       get(k, fallback = "") { try { const v = localStorage.getItem(k); return v === null ? fallback : v; } catch (_) { return fallback; } },
       set(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
@@ -3820,7 +3821,15 @@ var qrcode = function() {
       const u = new URL(url);
       u.searchParams.set("apiKey", key);
       Object.entries(params).forEach(([k, v]) => { if (v !== undefined && v !== null) u.searchParams.set(k, String(v)); });
-      return readJson(await fetch(u.toString(), { method: "GET", redirect: "follow" }));
+      // Give up after 45 s so the page never waits forever
+      const ctl = window.AbortController ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), 45000) : 0;
+      try {
+        return await readJson(await fetch(u.toString(), { method: "GET", redirect: "follow", signal: ctl ? ctl.signal : undefined }));
+      } catch (e) {
+        if (e && e.name === "AbortError") throw new Error("The CRM took too long to answer. Check your connection and try again.");
+        throw e;
+      } finally { clearTimeout(timer); }
     }
     async function apiPost(payload = {}) {
       const { url, key } = cfg();
@@ -3953,7 +3962,16 @@ var qrcode = function() {
       renderDayNav();
       if (!hasCfg()) { box.innerHTML = noConfigBanner(); $("stats").innerHTML = ""; return; }
       if (!state.dash || state.dash.date !== state.dashDate) {
-        box.innerHTML = `<div class="grid"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`;
+        // Show the last copy of this day straight away (if we have one); the fresh copy replaces it when it arrives
+        let cached = null;
+        try { cached = JSON.parse(store.get(STORE_DASH_CACHE, "null")); } catch (_) {}
+        if (cached && cached.date === state.dashDate && Array.isArray(cached.sections)) {
+          state.dash = cached;
+          renderDashboard();
+        } else {
+          box.innerHTML = `<div class="banner loading-msg">Loading…</div>`;
+          $("stats").innerHTML = "";
+        }
       }
       setBusy(true);
       try {
@@ -3961,10 +3979,13 @@ var qrcode = function() {
         const data = await apiGet({ action: "dashboard", date: want });
         if (want !== state.dashDate) return;
         state.dash = { date: want, sections: data.sections || [] };
+        store.set(STORE_DASH_CACHE, JSON.stringify(state.dash));
         renderDashboard();
         if (!state.leadsLoaded) loadLeads(true);
       } catch (e) {
-        box.innerHTML = errBanner(e.message);
+        // Keep the saved copy on screen if there is one; otherwise say what went wrong
+        if (!state.dash || state.dash.date !== state.dashDate) box.innerHTML = errBanner(e.message);
+        else toast("Couldn't refresh: " + e.message, true);
       } finally {
         setBusy(false);
       }
