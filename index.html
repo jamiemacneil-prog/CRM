@@ -20,6 +20,7 @@
   </script>
 
   <style>
+    @font-face { font-family: "Poppins"; font-style: normal; font-weight: 400; font-display: swap; src: url("fonts/poppins-400-latin.woff2") format("woff2"); }
     :root {
       --bg: #0f172a;
       --bg-deep: #020617;
@@ -971,6 +972,12 @@
     html.theme-jamie #view-pipeline .pipe-head .th-filter .th-label { flex: 1; display: flex; align-items: center; }
     html.theme-jamie #view-pipeline .pipe-head .th-filter .th-box { height: 21px; display: flex; align-items: center; }
     html.theme-jamie #view-pipeline .pipe-head .th-filter .head-filter { height: 19px; }
+    /* Headings like the sheet: Poppins 10pt, centred, sitting at the bottom of the 75px row (Statused / Inquire / Paid 12pt) */
+    html.theme-jamie #view-pipeline .pipe-head .lhead { font-family: "Poppins", -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 10pt; font-weight: 400; }
+    html.theme-jamie #view-pipeline .pipe-head .lhead > div:not(.hb) { justify-content: flex-end; align-items: center; text-align: center; padding-bottom: 24px; }
+    html.theme-jamie #view-pipeline .pipe-head .th-filter .th-label { align-items: flex-end; justify-content: center; padding-bottom: 3px; }
+    html.theme-jamie #view-pipeline .pipe-head .lhead > .hb { font-weight: 400; }
+    html.theme-jamie #view-pipeline .pipe-head .lhead > .hb .hb-full { font-size: 12pt; line-height: 16px; left: 22px; }
     /* Pipeline cards split in two like the header: a grey gap (12px, the rows' own Bus KM gap) cuts through the
        blue bar, the rows and the bottom border, with rounded corners each side. Drawn over the bar and over the
        rows separately (the bar is frozen while scrolling) and moved with the sideways scroll
