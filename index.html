@@ -617,6 +617,10 @@
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     @media (max-width: 560px) { .row2 { grid-template-columns: 1fr; } }
     .field { margin-bottom: 14px; }
+    /* Date box + Clear button (an iPad date box can't be emptied by hand) */
+    .date-clear { display: flex; gap: 8px; align-items: stretch; }
+    .date-clear > input { flex: 1; min-width: 0; }
+    .date-clear > .btn { flex: none; padding-left: 14px; padding-right: 14px; }
     .field label { display: block; font-size: 12.5px; font-weight: 600; color: var(--muted); margin-bottom: 6px; }
     .field input, .field select, .field textarea {
       width: 100%; min-height: 46px; padding: 10px 12px;
@@ -4249,7 +4253,9 @@ var qrcode = function() {
       } else if (canEdit && c.kind === "text") {
         body = `<input type="text" class="cell-text" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(v)}" placeholder="—" list="dl-${esc(c.col)}" autocomplete="off" aria-label="${esc(c.header)} for ${esc(o.name)}" />`;
       } else if (c.kind === "date" && canEdit) {
-        body = `<span class="sd-field"><input type="date" class="cell-date" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(v)}" aria-label="${esc(c.header)} for ${esc(o.name)}" /><span class="sd-text${v ? "" : " empty"}">${sheetDayHtml(v)}</span></span>`;
+        // Task Date (X): tapping opens the Task Date pop-up (it has Clear); other dates open the calendar
+        const isTask = c.col === "X";
+        body = `<span class="sd-field"${isTask ? ` data-act="taskdate" data-row="${o.row}"` : ""}><input type="date" class="cell-date" data-field="x:${esc(c.col)}" data-row="${o.row}" value="${esc(v)}"${isTask ? " readonly tabindex=\"-1\"" : ""} aria-label="${esc(c.header)} for ${esc(o.name)}" /><span class="sd-text${v ? "" : " empty"}">${sheetDayHtml(v)}</span></span>`;
       } else {
         const t = fmtExtra(c, v);
         body = t ? `<span class="xval${c.kind === "text" ? " clamp" : ""}" title="${esc(t)}">${esc(t)}</span>` : `<span class="dim">—</span>`;
@@ -4837,16 +4843,19 @@ var qrcode = function() {
 
     /* Future Follow Up: pick the Task Date (column X) on a calendar */
     const isFutureFollowUp = v => /^future\s*follow/i.test(String(v || "").trim());
+    // A date box with a Clear button beside it
+    const dateWithClear = (id, value) =>
+      `<div class="date-clear"><input type="date" id="${id}" value="${esc(value)}" /><button type="button" class="btn" data-clear="${id}">Clear</button></div>`;
     function openTaskDate(row) {
       const lead = leadByRow(row);
       if (!lead) return;
       const cur = String(((lead.extra || {}).X) || lead.taskDate || "");
       openSheet({
-        title: "Task Date", sub: `${lead.name} · Future Follow Up`, submit: "Save date",
-        body: `<div class="field"><label for="dlgTaskDate">When should you follow up?</label><input type="date" id="dlgTaskDate" value="${esc(/^\d{4}-\d{2}-\d{2}$/.test(cur) ? cur : "")}" /></div>`,
+        title: "Task Date", sub: lead.name + (isFutureFollowUp(lead.status) ? " · Future Follow Up" : ""), submit: "Save date",
+        body: `<div class="field"><label for="dlgTaskDate">When should you follow up?</label>${dateWithClear("dlgTaskDate", /^\d{4}-\d{2}-\d{2}$/.test(cur) ? cur : "")}</div>`,
         onSubmit: async () => {
-          const v = $("dlgTaskDate").value;
-          if (!v) { toast("Pick a date first", true); return false; }
+          const v = $("dlgTaskDate").value;   // empty = Clear was tapped: the Task Date is removed
+          if (!v && !cur) { toast("Pick a date first", true); return false; }
           await apiPost({ action: "updateLead", row: lead.row, patch: { extra: { X: v } } });
           lead.extra = lead.extra || {};
           lead.extra.X = v;
@@ -4856,12 +4865,17 @@ var qrcode = function() {
             inp.value = v;
             paintSheetDay(inp);
             const cell = inp.closest(".c-x");
-            if (cell) cell.classList.remove("is-empty");
+            if (cell) cell.classList.toggle("is-empty", !v);
           });
-          toast(`Task Date saved: ${fmtDay(v, true)}`);
+          toast(v ? `Task Date saved: ${fmtDay(v, true)}` : "Task Date cleared");
         }
       });
       const inp = $("dlgTaskDate");
+      // Clear here removes the Task Date straight away (no need to tap Save)
+      document.querySelector('#sheetBody [data-clear="dlgTaskDate"]').addEventListener("click", () => {
+        inp.value = "";
+        if (cur) $("sheetForm").requestSubmit(); else closeSheet();
+      });
       try { inp.focus(); if (inp.showPicker) inp.showPicker(); } catch (_) {}   // calendar straight away where the device allows
     }
 
@@ -4946,7 +4960,7 @@ var qrcode = function() {
         const v = ex[c.col] ?? "";
         let input;
         if (c.kind === "select") input = `<select id="${id}"><option value=""></option>${optionList(c.options || [], String(v))}</select>`;
-        else if (c.kind === "date") input = `<input type="date" id="${id}" value="${esc(v)}" />`;
+        else if (c.kind === "date") input = dateWithClear(id, String(v));
         else if (c.kind === "time") input = `<input type="time" id="${id}" value="${esc(fracToInput(v))}" />`;
         else if (c.col === "AG" || c.col === "AP") input = `<input type="text" ${IS_IPAD ? NUM_ATTR : 'inputmode="numeric"'} id="${id}" value="${esc(v)}" />`;   // Bus KM / Vehicle: number pad
         else if (c.kind === "number" || c.kind === "currency") input = `<input type="text" ${NUM_ATTR} id="${id}" value="${esc(v)}" />`;
@@ -4988,7 +5002,7 @@ var qrcode = function() {
             <div class="field"><label for="edType">Type</label><select id="edType"><option value=""></option>${optionList(opts("type"), l.type)}</select></div>
           </div>
           <div class="row2">
-            <div class="field"><label for="edDate">Appt date</label><input type="date" id="edDate" value="${esc(l.date)}" /></div>
+            <div class="field"><label for="edDate">Appt date</label>${dateWithClear("edDate", l.date || "")}</div>
             <div class="field"><label for="edTime">Appt time</label><input type="time" id="edTime" value="${esc(fracToInput(l.timeFraction))}" /></div>
           </div>
           <div class="row2">
@@ -5999,9 +6013,12 @@ var qrcode = function() {
         if (act === "sms") openSms(t.dataset.row, t.dataset.name, t.dataset.phone);
         if (act === "note") openNote(t.dataset.row);
         if (act === "edit") openEdit(t.dataset.row);
+        if (act === "taskdate") { e.preventDefault(); openTaskDate(t.dataset.row); }
         if (act === "ccq") { const c = t.closest(".c-links"); if (c) openCcQuotes(c.dataset.name, c.dataset.email); }
       });
       $("sheetBody").addEventListener("click", e => {
+        const clr = e.target.closest("[data-clear]");
+        if (clr) { const box = $(clr.dataset.clear); if (box) { box.value = ""; box.dispatchEvent(new Event("change", { bubbles: true })); } return; }
         const pdfBtn = e.target.closest("[data-ccpdf]");
         if (pdfBtn) { closeSheet(); showQuotePdf(pdfBtn.dataset.ccpdf, pdfBtn.dataset.ccname); return; }
         if (e.target.closest('a[href^="comfortcalc:"]')) { setTimeout(closeSheet, 300); return; }
@@ -6029,6 +6046,7 @@ var qrcode = function() {
       // Sheet-style date boxes: a click opens the calendar straight away (desktop browsers)
       document.addEventListener("click", e => {
         const inp = e.target.closest && e.target.closest(".sd-field > input[type=date]");
+        if (inp && inp.readOnly) return;   // Task Date: its pop-up opens instead
         if (inp && typeof inp.showPicker === "function") { try { inp.showPicker(); } catch (_) {} }
       });
       document.addEventListener("change", e => {
