@@ -4338,13 +4338,22 @@ var qrcode = function() {
       }).join("");
     }
     /* ================= PDF CAMERA + COMFORTCALC LINKS ================= */
-    // PDF Camera: pdfcamera://project?name=…&address=… opens (or starts) the customer's project.
+    // PDF Camera: the customer's project folder on the OneDrive website (crmProjects lists the
+    // folders in "PDF Camera" and "PDF Camera/01. Customers", named "<Customer> - <Address>").
     // ComfortCalc: quotes come from ComfortCalc's /exec (crmQuotes); a quote opens as a PDF here
     // or in the ComfortCalc app (comfortcalc://quote?id=…).
     const STORE_CC = "lghc_crm_cc_link";
     const STORE_CCQ = "lghc_crm_cc_quotes";
     const IS_APP = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
-    const ccState = { quotes: [], byEmail: new Map(), byName: new Map(), at: 0, loading: false };
+    const ccState = { quotes: [], byEmail: new Map(), byName: new Map(), projects: new Map(), at: 0, loading: false };
+    const STORE_ODP = "lghc_crm_od_projects";
+    function odIndex(list) {
+      ccState.projects = new Map();
+      (Array.isArray(list) ? list : []).forEach(f => {
+        const n = ccNorm(String(f.name || "").split(" - ")[0]);
+        if (n && f.url && !ccState.projects.has(n)) ccState.projects.set(n, f);
+      });
+    }
     const ccNorm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
     function ccLink() {
       const raw = (store.get(STORE_CC) || "").trim();
@@ -4367,6 +4376,7 @@ var qrcode = function() {
       });
     }
     try { const c = JSON.parse(store.get(STORE_CCQ) || "null"); if (c && Array.isArray(c.quotes)) { ccIndex(c.quotes); ccState.at = c.at || 0; } } catch (_) {}
+    try { odIndex(JSON.parse(store.get(STORE_ODP) || "[]")); } catch (_) {}
     function quotesFor(name, email) {
       const seen = new Set(), out = [];
       const add = list => (list || []).forEach(q => { if (!seen.has(q.id)) { seen.add(q.id); out.push(q); } });
@@ -4375,15 +4385,12 @@ var qrcode = function() {
       add(ccState.byName.get(ccNorm(name)));
       return out.sort((a, b) => b.updatedAt - a.updatedAt);
     }
-    function pdfCamUrl(name, addr) {
-      return "pdfcamera://project?name=" + encodeURIComponent(String(name || "").trim()) +
-        (addr ? "&address=" + encodeURIComponent(String(addr).trim()) : "");
-    }
     function linkIcons(name, email, addr) {
       if (!String(name || "").trim()) return "";
-      const cam = IS_APP
-        ? `<a class="lk cam" href="${esc(pdfCamUrl(name, addr))}" title="Open ${esc(name)} in PDF Camera" aria-label="Open ${esc(name)} in PDF Camera"><img src="icons/pdf-camera-96.png" alt=""></a>`
-        : `<span class="lk cam off" title="PDF Camera opens from the iPad / Android app"><img src="icons/pdf-camera-96.png" alt=""></span>`;
+      const proj = ccState.projects.get(ccNorm(name));
+      const cam = proj
+        ? `<a class="lk cam" href="${esc(proj.url)}" target="_blank" rel="noopener" title="${esc(proj.name)} (PDF Camera, OneDrive)" aria-label="Open ${esc(name)}'s PDF Camera folder"><img src="icons/pdf-camera-96.png" alt=""></a>`
+        : `<span class="lk cam off" title="No PDF Camera folder in OneDrive for this customer"><img src="icons/pdf-camera-96.png" alt=""></span>`;
       const n = ccLink() ? quotesFor(name, email).length : 0;
       const cc = n
         ? `<button type="button" class="lk cc" data-act="ccq" title="${n} ComfortCalc quote${n > 1 ? "s" : ""}" aria-label="ComfortCalc quotes for ${esc(name)}"><img src="icons/comfortcalc-96.png" alt=""></button>`
@@ -4423,8 +4430,12 @@ var qrcode = function() {
       if (!force && Date.now() - ccState.at < 2 * 60 * 1000) return true;
       ccState.loading = true;
       try {
-        const list = await ccCall("crmQuotes");
+        const [list, folders] = await Promise.all([
+          ccCall("crmQuotes"),
+          ccCall("crmProjects").catch(() => null)   // OneDrive not connected yet: keep what we had
+        ]);
         ccIndex(list);
+        if (Array.isArray(folders)) { odIndex(folders); store.set(STORE_ODP, JSON.stringify(folders)); }
         ccState.at = Date.now();
         store.set(STORE_CCQ, JSON.stringify({ at: ccState.at, quotes: ccState.quotes }));
         paintLinkIcons();
