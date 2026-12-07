@@ -518,6 +518,34 @@
     html.light .section-head h2 { color: #334155; }
     html.light .dim { color: #cbd5e1; }
 
+    /* PDF Camera + ComfortCalc links: last column on the far right */
+    .c-links { display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .lk { display: inline-flex; width: 26px; height: 26px; padding: 0; border: 0; background: none; border-radius: 6px; cursor: pointer; flex: none; }
+    .lk img { width: 26px; height: 26px; border-radius: 6px; display: block; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25); }
+    .lk.off { cursor: default; }
+    .lk.off img { filter: grayscale(1); opacity: 0.3; box-shadow: none; }
+    .lk:not(.off):hover img { filter: brightness(1.08); }
+    html.theme-jamie .lrow > div.c-links:not(.c-tags):not(.c-ext) { flex-direction: row; align-items: center; justify-content: center; gap: 6px; padding-left: 4px; padding-right: 4px; }
+    /* Pipeline header: the icon column joins the box before it (Bus KM, or Notes when Bus KM is hidden) */
+    html.theme-jamie #view-pipeline .pipe-head .lhead > div.h-links:not(.hb) { border-left: 0; border-radius: 0 14px 14px 0; margin-right: -3px; }
+    html.theme-jamie #view-pipeline .pipe-head .lhead > .h-notes:has(+ .h-links) { border-radius: 0; }
+    html.theme-jamie #view-pipeline .pipe-head .lhead > .x-AG:has(+ .h-links) { border-radius: 14px 0 0 14px; margin-right: 0; }
+    .ccq-list { display: flex; flex-direction: column; gap: 10px; }
+    .ccq { border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; }
+    .ccq-when { font-size: 12.5px; color: #64748b; margin-bottom: 8px; }
+    .ccq-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .ccq-btns .btn { flex: 1; min-width: 150px; }
+    .ccq-none { font-size: 12.5px; color: #64748b; }
+    /* Quote PDF viewer */
+    dialog.pdfv { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: #334155; }
+    dialog.pdfv::backdrop { background: rgba(15, 23, 42, 0.7); }
+    .pdfv-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 10px 14px; padding-top: max(10px, env(safe-area-inset-top)); background: #0f172a; color: #fff; }
+    .pdfv-bar b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+    .pdfv-pages { height: calc(100% - 52px); overflow: auto; -webkit-overflow-scrolling: touch; padding: 14px 10px 30px; box-sizing: border-box; }
+    .pdfv-pages canvas { display: block; margin: 0 auto 14px; max-width: 100%; height: auto; background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+    .pdfv-bar .btn { background: #fff; color: #0f172a; border-color: #fff; min-width: 90px; }
+    .pdfv-msg { color: #e2e8f0; text-align: center; padding: 40px 20px; font-size: 15px; }
+
     /* Phones only: each opportunity becomes a compact block (iPad and up keep the sheet columns) */
     @media (max-width: 700px) {
       .lhead { display: none; }
@@ -558,7 +586,9 @@
       .c-x .cell-text, .c-x .money-in { width: 120px; }
       .c-notes { grid-area: notes; }
       .c-contact { grid-area: contact; justify-content: flex-start; }
-      .c-tools { grid-area: tools; }
+      .c-tools, .c-links { grid-area: tools; }
+      .c-links { justify-content: flex-end; }
+      .lk, .lk img { width: 34px; height: 34px; }
       .ibtn { width: 46px; height: 44px; }
       .c-notes .dim, .c-addr .dim, .c-phone .dim { display: none; }
     }
@@ -1041,12 +1071,12 @@
       }
       /* Rows: straight down from the bar, rounded at the bottom */
       html.theme-jamie #pipelineContainer.has-km .sec-body::after {
-        top: 0; bottom: 0; right: calc(89px - var(--km-shift, 0px));
+        top: 0; bottom: 0; right: calc(161px - var(--km-shift, 0px));   /* 89px + the 72px PDF Camera / ComfortCalc column */
         background: var(--c-bl), var(--c-br), var(--lines) top / 100% calc(100% - 14px) no-repeat, var(--gap);
       }
       /* Blue bar (its own 3px border, so 3px less in): rounded at the top; at the bottom too when the section is closed */
       html.theme-jamie #pipelineContainer.has-km .section-head::after {
-        top: -3px; bottom: -1px; right: calc(86px - var(--km-shift, 0px));
+        top: -3px; bottom: -1px; right: calc(158px - var(--km-shift, 0px));
         background: var(--c-tl), var(--c-tr), var(--lines) bottom / 100% calc(100% - 14px) no-repeat, var(--gap);
       }
       html.theme-jamie #pipelineContainer.has-km .section.collapsed .section-head::after {
@@ -1325,8 +1355,23 @@
         </div>
         <div class="status-line" id="cfgStatus"></div>
       </div>
+      <div class="panel">
+        <h3>ComfortCalc link</h3>
+        <p class="hint">Shows each customer's ComfortCalc quotes (the icon at the far right of every row). Paste the ComfortCalc link (it starts with https://script.google.com and ends with ?crm=…). Stored only on this device.</p>
+        <div class="field"><label for="cfgCc">ComfortCalc link</label><input type="password" id="cfgCc" placeholder="https://script.google.com/macros/s/…/exec?crm=…" autocapitalize="off" autocomplete="off" /></div>
+        <div class="btn-row">
+          <button class="btn primary" id="saveCcBtn">Save &amp; check</button>
+        </div>
+        <div class="status-line" id="ccStatus"></div>
+      </div>
     </section>
   </main>
+
+  <!-- ========== QUOTE PDF VIEWER ========== -->
+  <dialog class="pdfv" id="pdfv">
+    <div class="pdfv-bar"><b id="pdfvTitle">Quote</b><button type="button" class="btn" id="pdfvClose">Close</button></div>
+    <div class="pdfv-pages" id="pdfvPages"></div>
+  </dialog>
 
   <!-- ========== ACTION SHEET ========== -->
   <dialog class="sheet" id="sheet">
@@ -4106,6 +4151,7 @@ var qrcode = function() {
     const onToday = () => state.tab === "today";
     // AG (Bus KM), AP (Vehicle): hidden on the Today screen too, as is the Edit column
     const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28 && !(state.hideMoney && MONEY_COLS.has(c.col)));
+    const LINKS_WIDTH = 72;   // PDF Camera + ComfortCalc icons (last column)
     function tableStyle() {
       const core = hideTM()
         ? [170, 94, 140, 152, 70, 70]               // Name, Date, Address, Contact, Funnel, Product
@@ -4113,7 +4159,8 @@ var qrcode = function() {
       const widths = core
         .concat(extrasBefore().map(colWidth))
         .concat([300])
-        .concat(extrasAfter().map(colWidth));
+        .concat(extrasAfter().map(colWidth))
+        .concat([LINKS_WIDTH]);
       const cols = widths.map((w, i) => i === core.length + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
       const minw = widths.reduce((a, b) => a + b, 0) + 10 * (widths.length - 1) + 24;
       return `--cols:${cols};--minw:${minw}px`;
@@ -4138,6 +4185,7 @@ var qrcode = function() {
             : c.col === "AG" && hasAP ? `<div class="x-AG center merged-km" style="grid-column: span 2" title="Bus KM (column AG) · Vehicle (column AP)">${esc(c.header || "Bus KM")}</div>`
             : xh(c)).join("");
         })()}
+        <div class="h-links center" title="PDF Camera project · ComfortCalc quote"></div>
       </div>`;
     }
     function cellSelect(o, field, value, cls, list, label) {
@@ -4289,6 +4337,158 @@ var qrcode = function() {
         return `<datalist id="dl-${esc(c.col)}">${list.map(v => `<option value="${esc(v)}"></option>`).join("")}</datalist>`;
       }).join("");
     }
+    /* ================= PDF CAMERA + COMFORTCALC LINKS ================= */
+    // PDF Camera: pdfcamera://project?name=…&address=… opens (or starts) the customer's project.
+    // ComfortCalc: quotes come from ComfortCalc's /exec (crmQuotes); a quote opens as a PDF here
+    // or in the ComfortCalc app (comfortcalc://quote?id=…).
+    const STORE_CC = "lghc_crm_cc_link";
+    const STORE_CCQ = "lghc_crm_cc_quotes";
+    const IS_APP = Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+    const ccState = { quotes: [], byEmail: new Map(), byName: new Map(), at: 0, loading: false };
+    const ccNorm = s => String(s || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    function ccLink() {
+      const raw = (store.get(STORE_CC) || "").trim();
+      if (!raw) return null;
+      try {
+        const u = new URL(raw);
+        const key = u.searchParams.get("crm");
+        if (!key) return null;
+        u.search = ""; u.hash = "";
+        return { url: u.toString(), key };
+      } catch (_) { return null; }
+    }
+    function ccIndex(list) {
+      ccState.quotes = Array.isArray(list) ? list : [];
+      ccState.byEmail = new Map(); ccState.byName = new Map();
+      ccState.quotes.forEach(q => {   // list is newest first
+        const e = String(q.email || "").trim().toLowerCase(), n = ccNorm(q.name);
+        if (e) { if (!ccState.byEmail.has(e)) ccState.byEmail.set(e, []); ccState.byEmail.get(e).push(q); }
+        if (n) { if (!ccState.byName.has(n)) ccState.byName.set(n, []); ccState.byName.get(n).push(q); }
+      });
+    }
+    try { const c = JSON.parse(store.get(STORE_CCQ) || "null"); if (c && Array.isArray(c.quotes)) { ccIndex(c.quotes); ccState.at = c.at || 0; } } catch (_) {}
+    function quotesFor(name, email) {
+      const seen = new Set(), out = [];
+      const add = list => (list || []).forEach(q => { if (!seen.has(q.id)) { seen.add(q.id); out.push(q); } });
+      const e = String(email || "").trim().toLowerCase();
+      if (e) add(ccState.byEmail.get(e));
+      add(ccState.byName.get(ccNorm(name)));
+      return out.sort((a, b) => b.updatedAt - a.updatedAt);
+    }
+    function pdfCamUrl(name, addr) {
+      return "pdfcamera://project?name=" + encodeURIComponent(String(name || "").trim()) +
+        (addr ? "&address=" + encodeURIComponent(String(addr).trim()) : "");
+    }
+    function linkIcons(name, email, addr) {
+      if (!String(name || "").trim()) return "";
+      const cam = IS_APP
+        ? `<a class="lk cam" href="${esc(pdfCamUrl(name, addr))}" title="Open ${esc(name)} in PDF Camera" aria-label="Open ${esc(name)} in PDF Camera"><img src="icons/pdf-camera-96.png" alt=""></a>`
+        : `<span class="lk cam off" title="PDF Camera opens from the iPad / Android app"><img src="icons/pdf-camera-96.png" alt=""></span>`;
+      const n = ccLink() ? quotesFor(name, email).length : 0;
+      const cc = n
+        ? `<button type="button" class="lk cc" data-act="ccq" title="${n} ComfortCalc quote${n > 1 ? "s" : ""}" aria-label="ComfortCalc quotes for ${esc(name)}"><img src="icons/comfortcalc-96.png" alt=""></button>`
+        : `<span class="lk cc off" title="No ComfortCalc quote for this customer"><img src="icons/comfortcalc-96.png" alt=""></span>`;
+      return cam + cc;
+    }
+    // Repaint just the icons (no full redraw, so scrolling and open rows stay put)
+    function paintLinkIcons() {
+      document.querySelectorAll(".c-links").forEach(el => {
+        el.innerHTML = linkIcons(el.dataset.name, el.dataset.email, el.dataset.addr);
+      });
+    }
+    async function ccCall(fn, args = []) {
+      const link = ccLink();
+      if (!link) throw new Error("Add the ComfortCalc link in Settings first.");
+      const ctl = window.AbortController ? new AbortController() : null;
+      const timer = ctl ? setTimeout(() => ctl.abort(), 60000) : 0;
+      try {
+        const res = await fetch(link.url, {
+          method: "POST", redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ crmKey: link.key, fn, args }),
+          signal: ctl ? ctl.signal : undefined
+        });
+        const text = await res.text();
+        let data;
+        try { data = JSON.parse(text); } catch (_) { throw new Error("ComfortCalc didn't answer. Check the ComfortCalc link in Settings."); }
+        if (!data.ok) throw new Error(data.error === "Not authorised." ? "ComfortCalc refused the link. Check the ComfortCalc link in Settings." : (data.error || "ComfortCalc error."));
+        return data.result;
+      } catch (e) {
+        if (e && e.name === "AbortError") throw new Error("ComfortCalc took too long to answer.");
+        throw e;
+      } finally { clearTimeout(timer); }
+    }
+    async function loadCcQuotes(force = false) {
+      if (!ccLink() || ccState.loading) return false;
+      if (!force && Date.now() - ccState.at < 2 * 60 * 1000) return true;
+      ccState.loading = true;
+      try {
+        const list = await ccCall("crmQuotes");
+        ccIndex(list);
+        ccState.at = Date.now();
+        store.set(STORE_CCQ, JSON.stringify({ at: ccState.at, quotes: ccState.quotes }));
+        paintLinkIcons();
+        return true;
+      } catch (e) {
+        if (force) throw e;
+        return false;
+      } finally { ccState.loading = false; }
+    }
+    function openCcQuotes(name, email) {
+      const list = quotesFor(name, email).slice(0, 6);
+      if (!list.length) return;
+      const when = t => new Date(t).toLocaleDateString("en-CA", { month: "short", day: "numeric", year: "numeric" }) +
+        " · " + new Date(t).toLocaleTimeString("en-CA", { hour: "numeric", minute: "2-digit" });
+      openSheet({
+        title: "ComfortCalc", sub: list.length > 1 ? `${list.length} quotes for ${name}` : `Quote for ${name}`,
+        body: `<div class="ccq-list">${list.map(q => `
+            <div class="ccq">
+              <div class="ccq-when">${list.length > 1 ? `<b>${esc(q.name)}</b> · ` : ""}Saved ${esc(when(q.updatedAt))}</div>
+              <div class="ccq-btns">
+                ${q.pdf ? `<button type="button" class="btn primary" data-ccpdf="${esc(q.pdf)}" data-ccname="${esc(q.name)}">View PDF</button>` : `<span class="ccq-none">No PDF yet: open it in ComfortCalc and save it again to make one.</span>`}
+                ${IS_APP ? `<a class="btn" href="comfortcalc://quote?id=${encodeURIComponent(q.id)}">Open in ComfortCalc</a>` : ""}
+              </div>
+            </div>`).join("")}</div>`,
+        submit: "Close", onSubmit: () => true
+      });
+      $("sheetCancel").style.display = "none";   // Close is enough here
+    }
+    let pdfjsLib = null;
+    async function showQuotePdf(fileId, name) {
+      const dlg = $("pdfv"), pages = $("pdfvPages");
+      $("pdfvTitle").textContent = name ? `${name} · Quote` : "Quote";
+      pages.innerHTML = `<div class="pdfv-msg">Loading the quote…</div>`;
+      if (!dlg.open) dlg.showModal();
+      const token = (showQuotePdf.token = (showQuotePdf.token || 0) + 1);
+      try {
+        if (!pdfjsLib) {
+          pdfjsLib = await import("./vendor/pdfjs/pdf.min.js");
+          pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("vendor/pdfjs/pdf.worker.min.js", location.href).toString();
+        }
+        const r = await ccCall("crmQuotePdf", [fileId]);
+        const bin = atob(r.base64), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const doc = await pdfjsLib.getDocument({ data: bytes }).promise;
+        if (token !== showQuotePdf.token || !dlg.open) return;
+        pages.innerHTML = "";
+        const width = Math.min(pages.clientWidth - 20, 1100);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        for (let n = 1; n <= doc.numPages; n++) {
+          const page = await doc.getPage(n);
+          const base = page.getViewport({ scale: 1 });
+          const vp = page.getViewport({ scale: (width / base.width) * dpr });
+          const c = document.createElement("canvas");
+          c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
+          c.style.width = Math.floor(vp.width / dpr) + "px";
+          pages.appendChild(c);
+          await page.render({ canvasContext: c.getContext("2d"), viewport: vp }).promise;
+          if (token !== showQuotePdf.token || !dlg.open) return;
+        }
+      } catch (e) {
+        if (token === showQuotePdf.token) pages.innerHTML = `<div class="pdfv-msg">Couldn't show the quote: ${esc(e.message || String(e))}</div>`;
+      }
+    }
+
     function oppRow(o) {
       const ph = digits(o.phone);
       const callBtn = ph
@@ -4329,6 +4529,7 @@ var qrcode = function() {
             ${noteBtn}
           </div>
           <div class="c-ext c-ext2">${extrasAfter().map(c => extraCell(o, c)).join("")}</div>
+          <div class="c-links" data-name="${esc(o.name)}" data-email="${esc(o.email || "")}" data-addr="${esc(o.addr || "")}">${linkIcons(o.name, o.email, o.addr)}</div>
         </div>`;
     }
 
@@ -4347,6 +4548,7 @@ var qrcode = function() {
         if (data.dateRange) applySheetRange(data.dateRange);
         if (Array.isArray(data.columns)) { state.columns = normalizeColumns(data.columns); store.set(STORE_COLUMNS, JSON.stringify(state.columns)); }
         store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+        loadCcQuotes();   // ComfortCalc quotes (at most every 2 minutes)
         if (state.tab === "pipeline") renderPipeline();
         if (state.tab === "today" && state.dash) renderDashboard();
       } catch (e) {
@@ -4601,6 +4803,7 @@ var qrcode = function() {
       $("sheetBody").innerHTML = body;
       $("sheetSubmit").textContent = submit;
       $("sheetSubmit").disabled = false;
+      $("sheetCancel").style.display = "";
       sheetSubmit = onSubmit;
       $("sheet").showModal();
       if (focus) setTimeout(() => { const el = $(focus); if (el) el.focus(); }, 60);
@@ -5771,8 +5974,12 @@ var qrcode = function() {
         if (act === "sms") openSms(t.dataset.row, t.dataset.name, t.dataset.phone);
         if (act === "note") openNote(t.dataset.row);
         if (act === "edit") openEdit(t.dataset.row);
+        if (act === "ccq") { const c = t.closest(".c-links"); if (c) openCcQuotes(c.dataset.name, c.dataset.email); }
       });
       $("sheetBody").addEventListener("click", e => {
+        const pdfBtn = e.target.closest("[data-ccpdf]");
+        if (pdfBtn) { closeSheet(); showQuotePdf(pdfBtn.dataset.ccpdf, pdfBtn.dataset.ccname); return; }
+        if (e.target.closest('a[href^="comfortcalc:"]')) { setTimeout(closeSheet, 300); return; }
         const b = e.target.closest("#edDelete");
         if (b) { b.dataset.row = b.dataset.row || sheetRow; onDeleteTap(b); }
       });
@@ -5892,6 +6099,23 @@ var qrcode = function() {
         if (await testPing()) { state.leadsLoaded = false; setTimeout(() => switchTab("today"), 600); }
       });
       $("pingBtn").addEventListener("click", testPing);
+
+      // ComfortCalc link
+      $("cfgCc").value = store.get(STORE_CC) || "";
+      $("saveCcBtn").addEventListener("click", async () => {
+        const v = $("cfgCc").value.trim();
+        store.set(STORE_CC, v);
+        const st = $("ccStatus");
+        if (!v) { ccIndex([]); store.set(STORE_CCQ, ""); paintLinkIcons(); st.textContent = "ComfortCalc link removed."; return; }
+        if (!ccLink()) { st.textContent = "That isn't a ComfortCalc link (it should end with ?crm=…)."; return; }
+        st.textContent = "Checking…";
+        try { await loadCcQuotes(true); st.textContent = `Connected · ${ccState.quotes.length} ComfortCalc quote(s)`; }
+        catch (e) { st.textContent = e.message; }
+      });
+      $("pdfvClose").addEventListener("click", () => { $("pdfv").close(); $("pdfvPages").innerHTML = ""; });
+      $("pdfv").addEventListener("cancel", () => { $("pdfvPages").innerHTML = ""; });
+      loadCcQuotes();
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) loadCcQuotes(); });
 
       updateFoot();
       switchTab(hasCfg() ? "today" : "settings");
