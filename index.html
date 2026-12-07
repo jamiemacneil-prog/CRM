@@ -4605,9 +4605,6 @@ var qrcode = function() {
       const extra = new Map();
       state.leads.forEach(l => { const s = String(l.status || "").trim(); if (s && !known.has(s.toLowerCase()) && !extra.has(s.toLowerCase())) extra.set(s.toLowerCase(), s); });
       funnels.push(...[...extra.values()].sort((a, b) => a.localeCompare(b)));
-      // Buttons not wanted on the Pipeline screen (dash-only placeholders too)
-      const NO_CHIP = new Set(["credit decline", "dead", "bogus", "supplies", "canceled order", "returned", "priority",
-        "cgi", "cold", "paid", "appt. cancelled", "appt. canceled", "appt cancelled", "appt canceled"]);
       // Working / Installs: sections of the Jamie tab (not Funnel values), shown after the first buttons
       const SECTION_CHIPS = ["WORKING", "INSTALLS"];
       // Button order: All, then these, then the rest (sheet order). Roll-up off: every button shows.
@@ -4616,8 +4613,9 @@ var qrcode = function() {
       const secCount = k => state.leads.filter(l => baseMatch(l) && String(l.section || "") === k).length;
       const secHtml = SECTION_CHIPS.filter(k => secCount(k) || state.fSections.includes(k)).map(k =>
         `<button class="chip ${state.fSections.includes(k) ? "active" : ""}" data-status="sec:${esc(k)}">${esc(SECTION_LABEL[k] || k)} · ${secCount(k)}</button>`).join("");
+      // Every Funnel category is a button, except those Roll-up hides (Dead, Paid, Cold, …) while it's on
       const list = [...new Set(funnels.map(f => f.toLowerCase()))].filter(f => !/^[-–—\s]+$/.test(f) &&
-        (showAll || (!NO_CHIP.has(f) && (counts[f] || state.fFunnel.includes(f)))));   // Roll-up on: no empty or unwanted buttons
+        (showAll || !ROLLUP_HIDDEN.has(f) || state.fFunnel.includes(f)));
       const first = FIRST_CHIPS.filter(f => list.includes(f));
       const rest = list.filter(f => !FIRST_CHIPS.includes(f));
       const chip = s => {
