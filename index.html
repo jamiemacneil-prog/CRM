@@ -998,6 +998,7 @@
     html.theme-jamie .lhead:has(> .th-filter) > div:not(.th-filter):not(.hb) { padding-bottom: 37px; }
     .lhead .th-label { display: block; }
     .lhead .th-box { position: relative; display: block; width: 100%; max-width: 110px; }
+    .lhead .th-box.no-filter::after { display: none; }   /* Funnel: no filter box, so no arrow */
     .lhead .th-box::after { content: ""; position: absolute; right: 6px; top: 50%; margin-top: -2px; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid currentColor; opacity: .7; pointer-events: none; }
     .lhead .head-filter {
       -webkit-appearance: none; appearance: none; width: 100%; height: 24px; padding: 0 16px 0 6px; margin: 0; display: block;
@@ -4176,8 +4177,8 @@ var qrcode = function() {
         <div class="center">Contact</div>${onToday()
           ? `<div class="center">Type</div><div class="center">${esc(funnelLabel)}</div><div class="center">${esc(methodLabel)}</div><div class="center">Product</div>`
           : hideTM()
-            ? headFilter(funnelLabel, "status") + headFilter("Product", "product")
-            : headFilter("Type", "type") + headFilter(funnelLabel, "status") + headFilter(methodLabel, "payment") + headFilter("Product", "product")}
+            ? headLabel(funnelLabel) + headFilter("Product", "product")
+            : headFilter("Type", "type") + headLabel(funnelLabel) + headFilter(methodLabel, "payment") + headFilter("Product", "product")}
         ${extrasBefore().map(xh).join("")}
         <div class="h-notes">Notes</div>
         ${(() => {   // "Bus KM" heading merged across Bus KM + Vehicle (no "Vehicle" heading)
@@ -4647,6 +4648,10 @@ var qrcode = function() {
       state[f.key] = list;
       if (f.store) store.set(f.store, JSON.stringify(list));
       renderPipeline();
+    }
+    // Funnel heading: no filter box (the Funnel buttons above the table do that); same spacing as the others
+    function headLabel(label) {
+      return `<div class="center th-filter"><span class="th-label">${esc(label)}</span><span class="th-box no-filter"></span></div>`;
     }
     function headFilter(label, field) {
       const cur = state[HEAD_FILTER[field].key];
