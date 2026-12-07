@@ -5871,7 +5871,16 @@ var qrcode = function() {
       document.addEventListener("keydown", e => { if (e.key === "Escape") openMenu(false); });
 
       // Today / Pipeline jump button: handled by the [data-goto] click handler below
-      $("refreshBtn").addEventListener("click", () => {
+      // Refresh = the sheet's Sort button (sorts the Jamie tab by AE), then reload
+      let sorting = false;
+      $("refreshBtn").addEventListener("click", async () => {
+        if (sorting) return;
+        sorting = true;
+        setBusy(true);
+        toast("Sorting the sheet…");
+        try { await apiPost({ action: "sort" }); }
+        catch (err) { if (String(err && err.message) !== "NO_CONFIG") toast("Couldn't sort the sheet: " + (err && err.message || err), true); }
+        finally { sorting = false; }
         if (state.tab === "today") loadDashboard();
         if (state.tab === "pipeline") loadLeads();
       });
