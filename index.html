@@ -4613,9 +4613,10 @@ var qrcode = function() {
       const secCount = k => state.leads.filter(l => baseMatch(l) && String(l.section || "") === k).length;
       const secHtml = SECTION_CHIPS.filter(k => secCount(k) || state.fSections.includes(k)).map(k =>
         `<button class="chip ${state.fSections.includes(k) ? "active" : ""}" data-status="sec:${esc(k)}">${esc(SECTION_LABEL[k] || k)} · ${secCount(k)}</button>`).join("");
-      // Every Funnel category is a button, except those Roll-up hides (Dead, Paid, Cold, …) while it's on
-      const list = [...new Set(funnels.map(f => f.toLowerCase()))].filter(f => !/^[-–—\s]+$/.test(f) &&
-        (showAll || !ROLLUP_HIDDEN.has(f) || state.fFunnel.includes(f)));
+      // A button for every Funnel category that has opportunities, except those Roll-up hides
+      // (Dead, Paid, Cold, …) while it's on. A button that's switched on always stays.
+      const list = [...new Set(funnels.map(f => f.toLowerCase()))].filter(f => state.fFunnel.includes(f) ||
+        (!/^[-–—\s]+$/.test(f) && counts[f] > 0 && (showAll || !ROLLUP_HIDDEN.has(f))));
       const first = FIRST_CHIPS.filter(f => list.includes(f));
       const rest = list.filter(f => !FIRST_CHIPS.includes(f));
       const chip = s => {
