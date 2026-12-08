@@ -518,7 +518,7 @@
     html.light .section-head h2 { color: #334155; }
     html.light .dim { color: #cbd5e1; }
 
-    /* PDF Camera + ComfortCalc links: last column on the far right */
+    /* PDF Camera + ComfortCalc links: the column right after Notes */
     .c-links { display: flex; align-items: center; justify-content: center; gap: 6px; }
     .lk { display: inline-flex; width: 26px; height: 26px; padding: 0; border: 0; background: none; border-radius: 6px; cursor: pointer; flex: none; }
     .lk img { width: 26px; height: 26px; border-radius: 6px; display: block; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25); }
@@ -526,10 +526,10 @@
     .lk.off img { filter: grayscale(1); opacity: 0.3; box-shadow: none; }
     .lk:not(.off):hover img { filter: brightness(1.08); }
     html.theme-jamie .lrow > div.c-links:not(.c-tags):not(.c-ext) { flex-direction: row; align-items: center; justify-content: center; gap: 6px; padding-left: 4px; padding-right: 4px; }
-    /* Pipeline header: the icon column joins the box before it (Bus KM, or Notes when Bus KM is hidden) */
-    html.theme-jamie #view-pipeline .pipe-head .lhead > div.h-links:not(.hb) { border-left: 0; border-radius: 0 14px 14px 0; margin-right: -3px; }
+    /* Pipeline header: the icon column joins the Notes box */
+    html.theme-jamie #view-pipeline .pipe-head .lhead > div.h-links:not(.hb) { border-left: 0; border-radius: 0 14px 14px 0; }
+    html.theme-jamie #view-pipeline .pipe-head .lhead > div.h-links:last-child { margin-right: -3px; }   /* Bus KM hidden: it's the last box */
     html.theme-jamie #view-pipeline .pipe-head .lhead > .h-notes:has(+ .h-links) { border-radius: 0; }
-    html.theme-jamie #view-pipeline .pipe-head .lhead > .x-AG:has(+ .h-links) { border-radius: 14px 0 0 14px; margin-right: 0; }
     .ccq-list { display: flex; flex-direction: column; gap: 10px; }
     .ccq { border: 1px solid var(--line-soft); border-radius: 10px; padding: 10px 12px; }
     .ccq-when { font-size: 12.5px; color: #64748b; margin-bottom: 8px; }
@@ -843,7 +843,9 @@
       .ltable .lrow { cursor: pointer; }
       .ltable .lrow:not(.open) { height: 50px; min-height: 50px; padding-top: 0; padding-bottom: 0; overflow: clip; }
       .ltable .lrow:not(.open) > div, .ltable .lrow:not(.open) > .c-tags > div, .ltable .lrow:not(.open) > .c-ext > div { max-height: 50px; overflow: clip; }
-      .ltable .lrow.open { box-shadow: inset 0 0 0 2px var(--accent); }
+      .ltable .lrow.open { --open-line: var(--accent); }
+      /* Drawn on top of the cells, so the frozen Name cell and coloured cells (Funnel, Type) don't hide it */
+      .ltable .lrow.open::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px var(--open-line); pointer-events: none; z-index: 4; }
       .lrow:not(.open) .c-name b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .lrow:not(.open) .c-when b { font-size: 11.5px; line-height: 1.1; }
       .lrow:not(.open) .c-when span { font-size: 10.5px; line-height: 1.1; }
@@ -859,7 +861,7 @@
       html.theme-jamie .ltable .lrow:not(.open) > div:not(.c-tags):not(.c-ext),
       html.theme-jamie .ltable .lrow:not(.open) > .c-tags > div,
       html.theme-jamie .ltable .lrow:not(.open) > .c-ext > div { padding-top: 2px; padding-bottom: 2px; }
-      html.theme-jamie .ltable .lrow.open { box-shadow: inset 0 0 0 2px #1c4587; }
+      html.theme-jamie .ltable .lrow.open { --open-line: #1c4587; }
       html.theme-jamie .ltable .lrow:not(.open) > div.c-notes:not(.c-tags):not(.c-ext) { flex-direction: row; align-items: center; justify-content: flex-start; gap: 8px; }
     }
   
@@ -1076,12 +1078,12 @@
       }
       /* Rows: straight down from the bar, rounded at the bottom */
       html.theme-jamie #pipelineContainer.has-km .sec-body::after {
-        top: 0; bottom: 0; right: calc(161px - var(--km-shift, 0px));   /* 89px + the 72px PDF Camera / ComfortCalc column */
+        top: 0; bottom: 0; right: calc(89px - var(--km-shift, 0px));   /* Bus KM + Vehicle are right of the gap */
         background: var(--c-bl), var(--c-br), var(--lines) top / 100% calc(100% - 14px) no-repeat, var(--gap);
       }
       /* Blue bar (its own 3px border, so 3px less in): rounded at the top; at the bottom too when the section is closed */
       html.theme-jamie #pipelineContainer.has-km .section-head::after {
-        top: -3px; bottom: -1px; right: calc(158px - var(--km-shift, 0px));
+        top: -3px; bottom: -1px; right: calc(86px - var(--km-shift, 0px));
         background: var(--c-tl), var(--c-tr), var(--lines) bottom / 100% calc(100% - 14px) no-repeat, var(--gap);
       }
       html.theme-jamie #pipelineContainer.has-km .section.collapsed .section-head::after {
@@ -4157,7 +4159,7 @@ var qrcode = function() {
     const onToday = () => state.tab === "today";
     // AG (Bus KM), AP (Vehicle): hidden on the Today screen too, as is the Edit column
     const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28 && !(state.hideMoney && MONEY_COLS.has(c.col)));
-    const LINKS_WIDTH = 72;   // PDF Camera + ComfortCalc icons (last column)
+    const LINKS_WIDTH = 72;   // PDF Camera + ComfortCalc icons (right after Notes)
     function tableStyle() {
       const core = hideTM()
         ? [170, 94, 140, 152, 70, 70]               // Name, Date, Address, Contact, Funnel, Product
@@ -4165,8 +4167,8 @@ var qrcode = function() {
       const widths = core
         .concat(extrasBefore().map(colWidth))
         .concat([300])
-        .concat(extrasAfter().map(colWidth))
-        .concat(onToday() ? [] : [LINKS_WIDTH]);   // icons: Pipeline only
+        .concat(onToday() ? [] : [LINKS_WIDTH])   // icons (Pipeline only), right after Notes
+        .concat(extrasAfter().map(colWidth));
       const cols = widths.map((w, i) => i === core.length + extrasBefore().length ? "minmax(300px, 1fr)" : `${w}px`).join(" ");
       const minw = widths.reduce((a, b) => a + b, 0) + 10 * (widths.length - 1) + 24;
       return `--cols:${cols};--minw:${minw}px`;
@@ -4185,13 +4187,13 @@ var qrcode = function() {
             : headFilter("Type", "type") + headLabel(funnelLabel) + headFilter(methodLabel, "payment") + headFilter("Product", "product")}
         ${extrasBefore().map(xh).join("")}
         <div class="h-notes">Notes</div>
+        ${onToday() ? "" : `<div class="h-links center" title="PDF Camera project · ComfortCalc quote"></div>`}
         ${(() => {   // "Bus KM" heading merged across Bus KM + Vehicle (no "Vehicle" heading)
           const after = extrasAfter(), hasAP = after.some(c => c.col === "AP");
           return after.map(c => c.col === "AP" && hasAP && after.some(x => x.col === "AG") ? ""
             : c.col === "AG" && hasAP ? `<div class="x-AG center merged-km" style="grid-column: span 2" title="Bus KM (column AG) · Vehicle (column AP)">${esc(c.header || "Bus KM")}</div>`
             : xh(c)).join("");
         })()}
-        ${onToday() ? "" : `<div class="h-links center" title="PDF Camera project · ComfortCalc quote"></div>`}
       </div>`;
     }
     function cellSelect(o, field, value, cls, list, label) {
@@ -4549,8 +4551,8 @@ var qrcode = function() {
             ${o.notes ? `<div class="notes" title="Click the row to see all notes">${esc(o.notes)}</div>` : ""}
             ${noteBtn}
           </div>
-          <div class="c-ext c-ext2">${extrasAfter().map(c => extraCell(o, c)).join("")}</div>
           ${onToday() ? "" : `<div class="c-links" data-name="${esc(o.name)}" data-email="${esc(o.email || "")}" data-addr="${esc(o.addr || "")}">${linkIcons(o.name, o.email, o.addr)}</div>`}
+          <div class="c-ext c-ext2">${extrasAfter().map(c => extraCell(o, c)).join("")}</div>
         </div>`;
     }
 
@@ -5010,6 +5012,7 @@ var qrcode = function() {
             <div class="field"><label for="edEmail">Email</label><input type="email" id="edEmail" value="${esc(l.email)}" /></div>
           </div>
           <div class="field"><label for="edAddr">Address</label><input id="edAddr" value="${esc(cleanAddr(l.addr))}" /></div>
+          <div class="field"><label for="edNotes">Notes</label><textarea id="edNotes" rows="6">${esc(l.notes || "")}</textarea></div>
           ${editExtrasHtml(l)}
           <div class="del-row"><button type="button" class="btn danger" id="edDelete">Delete opportunity</button></div>`,
         onSubmit: async () => {
@@ -5017,12 +5020,12 @@ var qrcode = function() {
             name: $("edName").value.trim(), status: $("edStatus").value, product: $("edProduct").value,
             payment: $("edPay").value, type: $("edType").value,
             date: $("edDate").value, time: $("edTime").value, phone: $("edPhone").value.trim(),
-            email: $("edEmail").value.trim(), addr: $("edAddr").value.trim()
+            email: $("edEmail").value.trim(), addr: $("edAddr").value.trim(), notes: $("edNotes").value.trim()
           };
           const before = {
             name: l.name, status: l.status, product: l.product, payment: l.payment, type: l.type,
             date: l.date, time: fracToInput(l.timeFraction),
-            phone: l.phone, email: l.email, addr: cleanAddr(l.addr)
+            phone: l.phone, email: l.email, addr: cleanAddr(l.addr), notes: String(l.notes || "").trim()
           };
           const patch = {};
           Object.keys(next).forEach(k => { if (String(next[k] || "") !== String(before[k] || "")) patch[k] = next[k]; });
