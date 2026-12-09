@@ -4606,7 +4606,8 @@ var qrcode = function() {
         const secs = state.fSections;
         if (!fun.length && !secs.length) return !(state.rollup && ROLLUP_HIDDEN.has(s));
         // Several buttons can be on: show anything that matches any of them
-        return fun.includes(s) || secs.includes(String(l.section || ""));
+        // Group buttons (Appointments, Working, Installs) follow Roll-up like All does (no Paid, Canceled Order, …)
+        return fun.includes(s) || (secs.includes(String(l.section || "")) && !(state.rollup && ROLLUP_HIDDEN.has(s)));
       });
     }
     function renderChips() {
@@ -4624,7 +4625,8 @@ var qrcode = function() {
       // No Funnel Appt / Phone Appt buttons: they're in the Appointments group, whose button replaces them
       const NO_CHIP = new Set(["appt", "phone appt"]);
       const showAll = !state.rollup;
-      const secCount = k => state.leads.filter(l => baseMatch(l) && String(l.section || "") === k).length;
+      const secCount = k => state.leads.filter(l => baseMatch(l) && String(l.section || "") === k &&
+        !(state.rollup && ROLLUP_HIDDEN.has(String(l.status || "").trim().toLowerCase()))).length;
       const secChips = keys => keys.filter(k => secCount(k) || state.fSections.includes(k)).map(k =>
         `<button class="chip ${state.fSections.includes(k) ? "active" : ""}" data-status="sec:${esc(k)}">${esc(SECTION_LABEL[k] || k)} · ${secCount(k)}</button>`).join("");
       const secHtml = secChips(SECTION_CHIPS);
