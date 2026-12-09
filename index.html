@@ -6186,6 +6186,17 @@ var qrcode = function() {
       $("pdfv").addEventListener("cancel", () => { $("pdfvPages").innerHTML = ""; });
       loadCcQuotes();
       document.addEventListener("visibilitychange", () => { if (!document.hidden) loadCcQuotes(); });
+      // The app can sit in the background for days (iPad): when it comes back, a Today screen left on
+      // "today" moves to the new day, and the Today screen reloads so new appointments show.
+      let shownToday = todayStr();
+      const backOnScreen = () => {
+        if (document.hidden) return;
+        const t = todayStr();
+        if (t !== shownToday) { if (state.dashDate === shownToday) state.dashDate = t; shownToday = t; }
+        if (state.tab === "today") loadDashboard();
+      };
+      document.addEventListener("visibilitychange", backOnScreen);
+      window.addEventListener("pageshow", backOnScreen);
 
       updateFoot();
       switchTab(hasCfg() ? "today" : "settings");
