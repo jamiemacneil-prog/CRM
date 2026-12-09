@@ -5911,6 +5911,9 @@ var qrcode = function() {
         renderPipeline();
         $("leadQ").focus();
       });
+      // ?q=Name (e.g. from the Day Glance widget): start with the lead search filled in
+      const urlQ = new URLSearchParams(location.search).get("q");
+      if (urlQ) $("leadQ").value = urlQ.slice(0, 100);
       syncQClear();
       const paintMoneyBtn = () => {
         const b = $("moneyBtn");
