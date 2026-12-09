@@ -4620,9 +4620,9 @@ var qrcode = function() {
       // Working / Installs: sections of the Jamie tab (not Funnel values), shown after the first buttons
       const SECTION_CHIPS = ["WORKING", "INSTALLS"];
       // Button order: All, then these, then the rest (sheet order). Roll-up off: every button shows.
-      const FIRST_CHIPS = ["hot", "sold", "installed"];
-      // No Funnel Appt / Phone Appt / Term Check buttons: they're in the Appointments group, whose button replaces them
-      const NO_CHIP = new Set(["appt", "phone appt", "term check"]);
+      const FIRST_CHIPS = ["term check", "hot", "sold", "installed"];
+      // No Funnel Appt / Phone Appt buttons: they're in the Appointments group, whose button replaces them
+      const NO_CHIP = new Set(["appt", "phone appt"]);
       const showAll = !state.rollup;
       const secCount = k => state.leads.filter(l => baseMatch(l) && String(l.section || "") === k).length;
       const secChips = keys => keys.filter(k => secCount(k) || state.fSections.includes(k)).map(k =>
