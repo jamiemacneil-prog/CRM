@@ -4620,15 +4620,19 @@ var qrcode = function() {
       // Working / Installs: sections of the Jamie tab (not Funnel values), shown after the first buttons
       const SECTION_CHIPS = ["WORKING", "INSTALLS"];
       // Button order: All, then these, then the rest (sheet order). Roll-up off: every button shows.
-      const FIRST_CHIPS = ["appt", "phone appt", "term check", "hot", "sold", "installed"];
+      const FIRST_CHIPS = ["phone appt", "term check", "hot", "sold", "installed"];
+      const NO_CHIP = new Set(["appt"]);   // no Funnel "Appt" button: the Appointments group button replaces it
       const showAll = !state.rollup;
       const secCount = k => state.leads.filter(l => baseMatch(l) && String(l.section || "") === k).length;
-      const secHtml = SECTION_CHIPS.filter(k => secCount(k) || state.fSections.includes(k)).map(k =>
+      const secChips = keys => keys.filter(k => secCount(k) || state.fSections.includes(k)).map(k =>
         `<button class="chip ${state.fSections.includes(k) ? "active" : ""}" data-status="sec:${esc(k)}">${esc(SECTION_LABEL[k] || k)} · ${secCount(k)}</button>`).join("");
+      const secHtml = secChips(SECTION_CHIPS);
+      // Appointments (the sheet's APPOINTMENTS group) takes the place of the Funnel "Appt" button, right after All
+      const apptHtml = secChips(["APPOINTMENTS"]);
       // A button for every Funnel category that has opportunities, except those Roll-up hides
       // (Dead, Paid, Cold, …) while it's on. A button that's switched on always stays.
       const list = [...new Set(funnels.map(f => f.toLowerCase()))].filter(f => state.fFunnel.includes(f) ||
-        (!/^[-–—\s]+$/.test(f) && counts[f] > 0 && (showAll || !ROLLUP_HIDDEN.has(f))));
+        (!NO_CHIP.has(f) && !/^[-–—\s]+$/.test(f) && counts[f] > 0 && (showAll || !ROLLUP_HIDDEN.has(f))));
       const first = FIRST_CHIPS.filter(f => list.includes(f));
       const rest = list.filter(f => !FIRST_CHIPS.includes(f));
       const chip = s => {
@@ -4636,7 +4640,7 @@ var qrcode = function() {
         const n = s === "all" ? "" : (counts[s] ? ` · ${counts[s]}` : "");
         return `<button class="chip ${(s === "all" ? !state.fFunnel.length && !state.fSections.length : state.fFunnel.includes(s)) ? "active" : ""}" data-status="${esc(s)}">${esc(label)}${n}</button>`;
       };
-      $("statusChips").innerHTML = ["all", ...first].map(chip).join("") + secHtml + rest.map(chip).join("");
+      $("statusChips").innerHTML = chip("all") + apptHtml + first.map(chip).join("") + secHtml + rest.map(chip).join("");
     }
     // Product filter in the Product heading: every product customers have
     // Heading on top, filter box underneath (Type, Funnel, Method, Product). Several values can be picked.
