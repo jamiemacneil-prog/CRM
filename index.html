@@ -4397,16 +4397,19 @@ var qrcode = function() {
       add(ccState.byName.get(ccNorm(name)));
       return out.sort((a, b) => b.updatedAt - a.updatedAt);
     }
+    const NO_LINK_MSG = "Add the ComfortCalc link in Settings (house button, then Settings) to show PDF Camera folders and ComfortCalc quotes";
     function linkIcons(name, email, addr) {
       if (!String(name || "").trim()) return "";
       const proj = ccState.projects.get(ccNorm(name));
+      // No ComfortCalc link on this device: nothing can load, so the grey icons say so (and a tap shows it)
+      const noLink = ccLink() ? "" : ' data-act="nolink"';
       const cam = proj
         ? `<a class="lk cam" href="${esc(proj.url)}" target="_blank" rel="noopener" title="${esc(proj.name)} (PDF Camera, OneDrive)" aria-label="Open ${esc(name)}'s PDF Camera folder"><img src="icons/pdf-camera-96.png" alt=""></a>`
-        : `<span class="lk cam off" title="No PDF Camera folder in OneDrive for this customer"><img src="icons/pdf-camera-96.png" alt=""></span>`;
+        : `<span class="lk cam off"${noLink} title="${noLink ? NO_LINK_MSG : "No PDF Camera folder in OneDrive for this customer"}"><img src="icons/pdf-camera-96.png" alt=""></span>`;
       const n = ccLink() ? quotesFor(name, email).length : 0;
       const cc = n
         ? `<button type="button" class="lk cc" data-act="ccq" title="${n} ComfortCalc quote${n > 1 ? "s" : ""}" aria-label="ComfortCalc quotes for ${esc(name)}"><img src="icons/comfortcalc-96.png" alt=""></button>`
-        : `<span class="lk cc off" title="No ComfortCalc quote for this customer"><img src="icons/comfortcalc-96.png" alt=""></span>`;
+        : `<span class="lk cc off"${noLink} title="${noLink ? NO_LINK_MSG : "No ComfortCalc quote for this customer"}"><img src="icons/comfortcalc-96.png" alt=""></span>`;
       return cam + cc;
     }
     // Repaint just the icons (no full redraw, so scrolling and open rows stay put)
@@ -6029,6 +6032,7 @@ var qrcode = function() {
         if (act === "note") openNote(t.dataset.row);
         if (act === "edit") openEdit(t.dataset.row);
         if (act === "taskdate") { e.preventDefault(); openTaskDate(t.dataset.row); }
+        if (act === "nolink") { toast(NO_LINK_MSG + ".", true, 6000); return; }
         if (act === "ccq") { const c = t.closest(".c-links"); if (c) openCcQuotes(c.dataset.name, c.dataset.email); }
       });
       $("sheetBody").addEventListener("click", e => {
