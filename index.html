@@ -5043,8 +5043,10 @@ var qrcode = function() {
           if (Object.keys(extraPatch).length) patch.extra = extraPatch;
           if (!Object.keys(patch).length) { toast("No changes"); return; }
           if ("name" in patch && !patch.name) { toast("Name can't be empty", true); return false; }
-          toast("Saving…");
-          await apiPost({ action: "updateLead", row: l.row, patch });
+          // Show the change straight away and save in the background, so the
+          // popup doesn't sit waiting on Google. If the save fails, put the old
+          // values back and reopen the popup with what was typed.
+          const undo = { ...l, extra: { ...(l.extra || {}) } };
           Object.assign(l, next);
           if (patch.extra) {
             l.extra = Object.assign({}, l.extra || {}, patch.extra);
@@ -5055,9 +5057,25 @@ var qrcode = function() {
             const m = /^(\d{1,2}):(\d{2})/.exec(next.time);
             l.timeFraction = m ? (Number(m[1]) + Number(m[2]) / 60) / 24 : null;
           }
-          toast("Saved to the Jamie sheet");
           rerender();
-          loadLeads(true);
+          toast("Saving…", false, 60000);
+          apiPost({ action: "updateLead", row: l.row, patch })
+            .then(() => { toast("Saved to the Jamie sheet"); loadLeads(true); })
+            .catch(err => {
+              Object.keys(l).forEach(k => { if (!(k in undo)) delete l[k]; });
+              Object.assign(l, undo);
+              rerender();
+              toast(err.message === "NO_CONFIG" ? "Connect in Settings first" : "Didn't save: " + err.message, true, 8000);
+              if ($("sheet").open) return;   // another popup is open: don't cover it
+              openEdit(l.row);
+              const put = (id, v) => { const el = $(id); if (el) el.value = v == null ? "" : v; };
+              put("edName", next.name); put("edStatus", next.status); put("edProduct", next.product);
+              put("edPay", next.payment); put("edType", next.type); put("edDate", next.date);
+              put("edTime", next.time); put("edPhone", next.phone); put("edEmail", next.email);
+              put("edAddr", next.addr); put("edNotes", next.notes);
+              Object.entries(patch.extra || {}).forEach(([col, v]) => put("edX_" + col, v));
+            });
+          return true;
         }
       });
       // Funnel → Future Follow Up: open the calendar on this form's Task Date
