@@ -335,6 +335,7 @@
     .lrow.today::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--gold); }
     .lrow > div { min-width: 0; }
     .c-name b { display: block; font-size: 15px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+    .c-name b.two > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .c-name small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
     .c-when b { display: block; font-size: 13.5px; font-weight: 700; }
     .c-when span { display: block; font-size: 12px; color: var(--muted); }
@@ -852,6 +853,7 @@
       /* Drawn on top of the cells, so the frozen Name cell and coloured cells (Funnel, Type) don't hide it */
       .ltable .lrow.open::after { content: ""; position: absolute; inset: 0; box-shadow: inset 0 0 0 2px var(--open-line); pointer-events: none; z-index: 4; }
       .lrow:not(.open) .c-name b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .lrow:not(.open) .c-name b.two { white-space: normal; line-height: 1.15; }
       .lrow:not(.open) .c-when b { font-size: 11.5px; line-height: 1.1; }
       .lrow:not(.open) .c-when span { font-size: 10.5px; line-height: 1.1; }
       .lrow:not(.open) .c-addr a { font-size: 12px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -4165,10 +4167,17 @@ var qrcode = function() {
     // AG (Bus KM), AP (Vehicle): hidden on the Today screen too, as is the Edit column
     const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28 && !(state.hideMoney && MONEY_COLS.has(c.col)));
     const LINKS_WIDTH = 72;   // PDF Camera + ComfortCalc icons (right after Notes)
+    // Long names: first name(s) on top, last name underneath (the Name cell has no room for both on one line).
+    // Pipeline has the Edit button beside the name, so it splits sooner than Today.
+    function nameHtml(name) {
+      const s = String(name || "").trim(), i = s.lastIndexOf(" ");
+      if (i < 0 || s.length <= (onToday() ? 21 : 17)) return `<b>${esc(s)}</b>`;
+      return `<b class="two" title="${esc(s)}"><span>${esc(s.slice(0, i))}</span><span>${esc(s.slice(i + 1))}</span></b>`;
+    }
     function tableStyle() {
       const core = hideTM()
-        ? [170, 94, 140, 152, 70, 70]               // Name, Date, Address, Contact, Funnel, Product
-        : [170, 94, 140, 152, 70, 70, 70, 70];      // Name, Date, Address, Contact, Type, Funnel, $ Method, Product
+        ? [195, 94, 140, 152, 70, 70]               // Name, Date, Address, Contact, Funnel, Product
+        : [195, 94, 140, 152, 70, 70, 70, 70];      // Name, Date, Address, Contact, Type, Funnel, $ Method, Product
       const widths = core
         .concat(extrasBefore().map(colWidth))
         .concat([300])
@@ -4544,7 +4553,7 @@ var qrcode = function() {
           : (o.payment ? `<span class="xval">${esc(o.payment)}</span>` : `<span class="dim">—</span>`));
       return `
         <div class="lrow ${o.today ? "today" : ""}">
-          <div class="c-name"><div class="nm"><b>${esc(o.name)}</b>${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>${onToday() ? "" : tools}</div>
+          <div class="c-name"><div class="nm">${nameHtml(o.name)}${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>${onToday() ? "" : tools}</div>
           <div class="c-when ${o.whenToday ? "is-today" : ""}"><b title="${esc(o.whenTop)}">${o.whenHtml || esc(o.whenTop)}</b>${o.whenSub ? `<span>${esc(o.whenSub)}</span>` : ""}</div>
           <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span>${esc(o.addr)}</span></a>` : `<span class="dim">—</span>`}</div>
           <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
