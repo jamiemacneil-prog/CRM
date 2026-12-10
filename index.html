@@ -4189,8 +4189,19 @@ var qrcode = function() {
         street = s.slice(0, end); city = s.slice(end); break;
       }
       if (!city && street === s && s.includes(",")) { const i = s.lastIndexOf(","); street = s.slice(0, i); city = s.slice(i + 1); }
-      street = street.replace(/[,\s]+$/, "").trim(); city = city.replace(/^[,.\s]+/, "").trim();
+      street = properCase(street.replace(/[,.\s]+$/, "").trim()); city = properCase(city.replace(/^[,.\s]+/, "").trim());
+      if (city && !prov) prov = "ON";   // every customer is in Ontario
       return [street, [city, prov].filter(Boolean).join(", "), postal].filter(Boolean);
+    }
+    // "337 MAIN ST" / "niagra the lake" -> "337 Main St" / "Niagra The Lake". Words already in mixed case
+    // (McNulty) stay as typed; N/S/E/W, ON-3 and 291E stay in capitals, 3rd stays lower.
+    function properCase(text) {
+      return text.replace(/[A-Za-z0-9']+/g, w => {
+        if (/^(N|S|E|W|NE|NW|SE|SW|ON)$/i.test(w)) return w.toUpperCase();
+        if (/\d/.test(w)) return /^\d+(st|nd|rd|th)$/i.test(w) ? w.toLowerCase() : w.toUpperCase();
+        if (w !== w.toUpperCase() && w !== w.toLowerCase()) return w;
+        return w.toLowerCase().replace(/^(mc|o')?([a-z])/, (m, pre, c) => pre ? pre[0].toUpperCase() + pre.slice(1) + c.toUpperCase() : c.toUpperCase());
+      });
     }
     // Long names: first name(s) on top, last name underneath (the Name cell has no room for both on one line).
     // Pipeline has the Edit button beside the name, so it splits sooner than Today.
