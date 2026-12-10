@@ -238,7 +238,7 @@
     .addr { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink-2); text-decoration: none; }
     .addr svg { width: 16px; height: 16px; margin-top: 2px; color: var(--muted); flex: none; }
     .notes {
-      font-size: 13.5px; color: var(--ink-2); white-space: pre-line; line-height: 1.4;
+      font-size: 13.5px; color: var(--ink-2); white-space: pre-wrap; line-height: 1.4;   /* pre-wrap keeps the indent on sent texts */
       background: rgba(2, 6, 23, 0.35); border-radius: 10px; padding: 9px 11px;
       display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
       cursor: pointer;
@@ -4944,7 +4944,10 @@ var qrcode = function() {
           const lead = leadByRow(row);
           if (lead) {
             const stamp = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
-            lead.notes = `${stamp} - Sent Text: "${message}"${lead.notes ? "\n" + lead.notes : ""}`;
+            // Several lines: quote goes on its own lines, indented 4 spaces, with a blank line after it (same as the Apps Script)
+            const multi = /\n/.test(message);
+            const body = multi ? `Sent Text:\n${`"${message}"`.split(/\r?\n/).map(l => l.trim() ? "    " + l : "").join("\n")}\n` : `Sent Text: "${message}"`;
+            lead.notes = `${stamp} - ${body}` + (lead.notes ? "\n" + lead.notes : "");
           }
           toast(row ? "Text sent and logged" : "Text sent");
           rerender();
