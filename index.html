@@ -237,6 +237,10 @@
 
     .addr { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink-2); text-decoration: none; }
     .addr svg { width: 16px; height: 16px; margin-top: 2px; color: var(--muted); flex: none; }
+    .sms-fix { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 10px; border-radius: 10px;
+      background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.5); font-size: 13.5px; font-weight: 600; }
+    .sms-fix[hidden] { display: none; }
+    .sms-fix span { flex: 1; }
     .notes {
       font-size: 13.5px; color: var(--ink-2); white-space: pre-wrap; line-height: 1.4;   /* pre-wrap keeps the indent on sent texts */
       background: rgba(2, 6, 23, 0.35); border-radius: 10px; padding: 9px 11px;
@@ -4930,15 +4934,47 @@ var qrcode = function() {
         }
       });
     }
+    // Ask the CRM script to fix spelling & grammar. Returns the fixed text, or null when the check couldn't run (the text then sends as typed).
+    async function spellCheckSms(message) {
+      toast("Checking spelling & grammar…");
+      try {
+        const r = await apiPost({ action: "checkSms", message });
+        if (r && typeof r.corrected === "string" && r.corrected.trim()) {
+          if (!r.changed) toast("No spelling or grammar mistakes found");
+          return r.corrected.trim();
+        }
+        toast(r && r.skipped === "NO_KEY" ? "Spell check isn't set up yet (no Claude key in the CRM script)" : "Spell check unavailable, sending as typed", true, 5000);
+      } catch (e) {
+        if (e.message === "NO_CONFIG") throw e;
+        toast("Spell check unavailable, sending as typed", true, 5000);
+      }
+      return null;
+    }
     function openSms(row, name, phone) {
       const first = firstName(name);
+      let checkedText = null, typedText = null;
       openSheet({
         title: "Text " + (first || "customer"), sub: phone, submit: "Send text", focus: "dlgSms",
         body: `<div class="quick">${SMS_QUICK.map((t, i) => `<button type="button" class="chip" data-quick="${i}">${esc(t.replace("{first}", first).slice(0, 34))}…</button>`).join("")}</div>
-               <div class="field"><label for="dlgSms">Message (sends from your phone through Pushbullet)</label><textarea id="dlgSms" rows="5"></textarea></div>`,
+               <div class="field"><label for="dlgSms">Message (sends from your phone through Pushbullet)</label><textarea id="dlgSms" rows="5" spellcheck="true" autocorrect="on" autocapitalize="sentences"></textarea></div>
+               <div class="sms-fix" id="smsFixNote" hidden><span></span><button type="button" class="btn" id="smsUndoFix">Undo fix</button></div>`,
         onSubmit: async () => {
           const message = $("dlgSms").value.trim();
           if (!message) return false;
+          // First tap: spelling & grammar check. If it fixes something, the fix goes in the box to look over; the next tap sends.
+          if (message !== checkedText) {
+            const fixed = await spellCheckSms(message);
+            if (fixed !== null && fixed !== message) {
+              typedText = message;
+              checkedText = fixed;
+              $("dlgSms").value = fixed;
+              const note = $("smsFixNote");
+              note.hidden = false;
+              note.querySelector("span").textContent = "Spelling & grammar fixed. Check it, then tap Send text.";
+              $("sheetSubmit").textContent = "Send text";
+              return false;
+            }
+          }
           toast("Sending text…");
           await apiPost({ action: "sendSms", row: Number(row) || 0, phone, message });
           const lead = leadByRow(row);
@@ -4952,6 +4988,12 @@ var qrcode = function() {
           toast(row ? "Text sent and logged" : "Text sent");
           rerender();
         }
+      });
+      $("smsUndoFix").addEventListener("click", () => {
+        $("dlgSms").value = typedText;
+        checkedText = typedText;   // send what was typed, no second check
+        $("smsFixNote").hidden = true;
+        $("dlgSms").focus();
       });
       $("sheetBody").querySelectorAll("[data-quick]").forEach(b => b.addEventListener("click", () => {
         $("dlgSms").value = SMS_QUICK[Number(b.dataset.quick)].replace("{first}", first);
