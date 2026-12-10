@@ -237,6 +237,7 @@
 
     .addr { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; color: var(--ink-2); text-decoration: none; }
     .addr svg { width: 16px; height: 16px; margin-top: 2px; color: var(--muted); flex: none; }
+    .notes .nq { padding-left: 1.6em; }
     .sms-fix { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 8px 10px; border-radius: 10px;
       background: rgba(34, 197, 94, 0.15); border: 1px solid rgba(34, 197, 94, 0.5); font-size: 13.5px; font-weight: 600; }
     .sms-fix[hidden] { display: none; }
@@ -4555,7 +4556,7 @@ var qrcode = function() {
           </div>
           <div class="c-ext c-ext1">${extrasBefore().map(c => extraCell(o, c)).join("")}</div>
           <div class="c-notes">
-            ${o.notes ? `<div class="notes" title="Click the row to see all notes">${esc(o.notes)}</div>` : ""}
+            ${o.notes ? `<div class="notes" title="Click the row to see all notes">${notesHtml(o.notes)}</div>` : ""}
             ${noteBtn}
           </div>
           ${onToday() ? "" : `<div class="c-links" data-name="${esc(o.name)}" data-email="${esc(o.email || "")}" data-addr="${esc(o.addr || "")}">${linkIcons(o.name, o.email, o.addr)}</div>`}
@@ -4896,6 +4897,14 @@ var qrcode = function() {
     }
 
     // Show a lead's notes on screen without asking Google again (Today's cards carry their own copy of the notes)
+    // Notes: one block per line. Lines that start with spaces (a sent text's message) are shown as an indented block,
+    // so a long line that wraps stays lined up under the indent instead of going back to the left edge.
+    function notesHtml(text) {
+      return String(text || "").replace(/\r\n?/g, "\n").split("\n").map(l => {
+        if (!l.trim()) return '<div class="nl">\u200b</div>';
+        return /^\s{2,}/.test(l) ? `<div class="nl nq">${esc(l.trim())}</div>` : `<div class="nl">${esc(l)}</div>`;
+      }).join("");
+    }
     function paintNotes(lead) {
       const key = String(lead.name || "").trim().toLowerCase();
       ((state.dash && state.dash.sections) || []).forEach(sec => (sec.rows || []).forEach(r => {
