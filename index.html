@@ -343,6 +343,8 @@
     .c-addr a { display: flex; gap: 6px; align-items: flex-start; font-size: 13px; color: var(--ink-2); text-decoration: none; line-height: 1.3; }
     .c-addr svg { color: var(--muted); flex: none; margin-top: 1px; }
     .c-addr a:active span { color: var(--accent); }
+    .c-addr .addr3 { min-width: 0; }
+    .c-addr .addr3 > span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .c-phone a { font-size: 13.5px; font-weight: 600; color: var(--ink); text-decoration: none; white-space: nowrap; font-variant-numeric: tabular-nums; }
     .c-contact, .c-tools { display: flex; gap: 6px; justify-content: center; }
     .c-tools { justify-content: flex-end; }
@@ -856,7 +858,7 @@
       .lrow:not(.open) .c-name b.two { white-space: normal; line-height: 1.15; }
       .lrow:not(.open) .c-when b { font-size: 11.5px; line-height: 1.1; }
       .lrow:not(.open) .c-when span { font-size: 10.5px; line-height: 1.1; }
-      .lrow:not(.open) .c-addr a { font-size: 12px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      .lrow:not(.open) .c-addr a { font-size: 12px; line-height: 1.15; overflow: hidden; }
       .lrow:not(.open) .c-addr a svg { display: none; }
       .lrow:not(.open) .ibtn { width: 32px; height: 32px; border-radius: 8px; }
       .lrow:not(.open) .ibtn svg { width: 15px; height: 15px; }
@@ -4167,6 +4169,29 @@ var qrcode = function() {
     // AG (Bus KM), AP (Vehicle): hidden on the Today screen too, as is the Edit column
     const extrasAfter = () => onToday() ? [] : state.columns.filter(c => colNum(c.col) > 28 && !(state.hideMoney && MONEY_COLS.has(c.col)));
     const LINKS_WIDTH = 72;   // PDF Camera + ComfortCalc icons (right after Notes)
+    // Address in three lines: "12 Main St" / "City, ON" / "N1A 2B3" (the sheet's addresses are typed many ways)
+    const ADDR_SUFFIX = /\b(?:St|Street|Dr|Drive|Rd|Road|Ave|Avenue|Cres|Crescent|Blvd|Boulevard|Way|Ln|Lane|Pkwy|Parkway|Ct|Crt|Court|Pl|Place|Line|Trail|Trl|Terr|Terrace|Cir|Circle|Gate|Sq|Square|Grove|Close|Pt|Point|Hts|Heights|(?:ON|Hwy|Highway)[- ]?\d+)\.?(?:\s+(?:N|S|E|W|NE|NW|SE|SW)\b\.?)?(?=[\s,.]|$)/ig;
+    function addrLines(addr) {
+      let s = String(addr || "").replace(/\s+/g, " ").trim(), postal = "", prov = "";
+      const pm = s.match(/[,.\s]*\b([A-Z]\d[A-Z]) ?(\d(?:[A-Z]\d)?)\s*$/i);
+      if (pm) { postal = (pm[1] + " " + pm[2]).toUpperCase(); s = s.slice(0, pm.index); }
+      const vm = s.match(/[,.\s]+(AB|BC|MB|NB|NL|NS|NT|NU|ON|PE|QC|SK|YT|Ontario)\.?\s*$/i);
+      if (vm) { prov = /^ontario$/i.test(vm[1]) ? "ON" : vm[1].toUpperCase(); s = s.slice(0, vm.index); }
+      s = s.replace(/[,.\s]+$/, "").replace(/\b(St|Dr|Rd|Ave|Cres|Blvd|Way|Ln|Ct)(?=[A-Z][a-z])/, "$1, ");   // "StCambridge"
+      let street = s, city = "";
+      ADDR_SUFFIX.lastIndex = 0;
+      let m;
+      while ((m = ADDR_SUFFIX.exec(s))) {
+        if (!/\d/.test(s.slice(0, m.index))) continue;
+        let end = m.index + m[0].length, n;
+        // "Northview Heights Dr": take the last of back-to-back street words
+        while ((n = ADDR_SUFFIX.exec(s)) && /^\s*$/.test(s.slice(end, n.index))) end = n.index + n[0].length;
+        street = s.slice(0, end); city = s.slice(end); break;
+      }
+      if (!city && street === s && s.includes(",")) { const i = s.lastIndexOf(","); street = s.slice(0, i); city = s.slice(i + 1); }
+      street = street.replace(/[,\s]+$/, "").trim(); city = city.replace(/^[,.\s]+/, "").trim();
+      return [street, [city, prov].filter(Boolean).join(", "), postal].filter(Boolean);
+    }
     // Long names: first name(s) on top, last name underneath (the Name cell has no room for both on one line).
     // Pipeline has the Edit button beside the name, so it splits sooner than Today.
     function nameHtml(name) {
@@ -4555,7 +4580,7 @@ var qrcode = function() {
         <div class="lrow ${o.today ? "today" : ""}">
           <div class="c-name"><div class="nm">${nameHtml(o.name)}${o.sub ? `<small>${esc(o.sub)}</small>` : ""}</div>${onToday() ? "" : tools}</div>
           <div class="c-when ${o.whenToday ? "is-today" : ""}"><b title="${esc(o.whenTop)}">${o.whenHtml || esc(o.whenTop)}</b>${o.whenSub ? `<span>${esc(o.whenSub)}</span>` : ""}</div>
-          <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span>${esc(o.addr)}</span></a>` : `<span class="dim">—</span>`}</div>
+          <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span class="addr3" title="${esc(o.addr)}">${addrLines(o.addr).map(l => `<span>${esc(l)}</span>`).join("")}</span></a>` : `<span class="dim">—</span>`}</div>
           <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
           <div class="c-tags">
             ${hideTM() ? "" : `<div class="c-type" data-v="${esc(String(o.type || "").trim().toLowerCase())}">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "type", o.type, "type")}</div>`}
