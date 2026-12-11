@@ -16,7 +16,14 @@
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#0f172a" id="metaTheme" />
   <script>
-    try { if (localStorage.getItem("crm_theme") === "light") document.documentElement.classList.add("light"); } catch (e) {}
+    try {
+      // Default (nothing saved yet) is Light › Jamie
+      var t = localStorage.getItem("crm_theme"), m = "light", c = "jamie";
+      if (t === "dark" || t === "light") { m = t; c = "classic"; }
+      else if (t) { try { var j = JSON.parse(t); if (j && j.mode) { m = j.mode; c = j.color || "classic"; } } catch (e) {} }
+      if (m === "light") document.documentElement.classList.add("light");
+      if (c === "jamie") document.documentElement.classList.add("theme-jamie");
+    } catch (e) {}
   </script>
 
   <style>
@@ -5839,7 +5846,7 @@ var qrcode = function() {
       if (!/^[0-9a-f]{6}$/i.test(h)) return hex;
       return hexToRgba("#" + h, a);
     }
-    let themeState = { mode: "dark", color: "classic" };
+    let themeState = { mode: "light", color: "jamie" };
     function applyTheme(mode, color) {
       if (mode) themeState.mode = mode === "light" ? "light" : "dark";
       if (color) themeState.color = color;
@@ -5883,7 +5890,7 @@ var qrcode = function() {
       renderThemeSaveBar();
     }
     // Tapping a theme previews it; Save keeps it. Leaving Settings without saving puts the saved theme back.
-    let savedTheme = { mode: "dark", color: "classic" };
+    let savedTheme = { mode: "light", color: "jamie" };
     const themeUnsaved = () => themeState.mode !== savedTheme.mode || themeState.color !== savedTheme.color;
     function themeName(mode, color) {
       const all = [CLASSIC, JAMIE, ...THEME_COLORS, ...THEME_GALLERY[mode], ...THEME_BOLD[mode], ...THEME_SOFT[mode], ...THEME_INDUSTRIAL[mode]];
@@ -6228,8 +6235,9 @@ var qrcode = function() {
       });
       {
         // Saved as {mode,color}; older versions saved just "dark" / "light"
-        const raw = store.get(STORE_THEME, "dark");
-        let saved = { mode: raw === "light" ? "light" : "dark", color: "classic" };
+        // Nothing saved yet → Light › Jamie
+        const raw = store.get(STORE_THEME, "");
+        let saved = raw === "dark" || raw === "light" ? { mode: raw, color: "classic" } : { mode: "light", color: "jamie" };
         try { const j = JSON.parse(raw); if (j && j.mode) saved = j; } catch (_) {}
         applyTheme(saved.mode, saved.color);
         saveTheme();   // what loaded is what's saved (a missing theme falls back to Classic)
