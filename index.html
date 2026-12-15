@@ -4348,7 +4348,7 @@ var qrcode = function() {
       if (field === "status" && isFutureFollowUp(value) && !isFutureFollowUp(prev)) openTaskDate(row);
       el.disabled = true;
       try {
-        await apiPost({ action: "updateLead", row, patch: isExtra ? { extra: { [col]: value } } : { [field]: value } });
+        await apiPost({ action: "updateLead", row, name: lead ? lead.name : "", patch: isExtra ? { extra: { [col]: value } } : { [field]: value } });
         if (lead) {
           if (isExtra) {
             lead.extra = lead.extra || {};
@@ -4927,7 +4927,7 @@ var qrcode = function() {
         onSubmit: async () => {
           const v = $("dlgTaskDate").value;   // empty = Clear was tapped: the Task Date is removed
           if (!v && !cur) { toast("Pick a date first", true); return false; }
-          await apiPost({ action: "updateLead", row: lead.row, patch: { extra: { X: v } } });
+          await apiPost({ action: "updateLead", row: lead.row, name: lead.name, patch: { extra: { X: v } } });
           lead.extra = lead.extra || {};
           lead.extra.X = v;
           lead.taskDate = v;
@@ -5167,7 +5167,7 @@ var qrcode = function() {
           }
           rerender();
           toast("Saving…", false, 60000);
-          apiPost({ action: "updateLead", row: l.row, patch })
+          apiPost({ action: "updateLead", row: l.row, name: undo.name, patch })
             .then(() => { toast("Saved to the Jamie sheet"); loadLeads(true); })
             .catch(err => {
               Object.keys(l).forEach(k => { if (!(k in undo)) delete l[k]; });
