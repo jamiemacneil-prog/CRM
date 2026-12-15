@@ -614,7 +614,9 @@
     .day-nav .label { grid-column: 2; grid-row: 1; text-align: center; }
     #dayPrev { grid-column: 1; grid-row: 1; }
     #dayNext { grid-column: 3; grid-row: 1; }
-    #dayToday { grid-column: 2; grid-row: 2; justify-self: center; height: 32px; font-size: 13px; }
+    /* Row under the date: "Today" shortcut (other days only) and Update Daily Dashboard */
+    .day-actions { grid-column: 2; grid-row: 2; display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+    .day-actions .head-btn { height: 32px; font-size: 13px; }
     .day-nav .label b { display: block; font-size: 18px; }
     .day-nav .label span { font-size: 13px; color: var(--muted); }
     .day-nav input[type="date"] { position: absolute; opacity: 0; pointer-events: none; width: 0; height: 0; }
@@ -1289,7 +1291,10 @@
           <input type="date" id="dashDate" />
         </label>
         <button class="head-btn" id="dayNext" aria-label="Next day"></button>
-        <button class="head-btn" id="dayToday">Today</button>
+        <div class="day-actions">
+          <button class="head-btn" id="dayToday">Today</button>
+          <button class="head-btn" id="dayUpdate" title="Same as the sheet's Update Daily Dashboard: rebuilds the Appts tab for this day">Update Daily Dashboard</button>
+        </div>
       </div>
       <div class="stats" id="stats"></div>
       <div id="todayContainer"></div>
@@ -5358,6 +5363,25 @@ var qrcode = function() {
       }
     }
 
+    // Rebuild the sheet's Appts tab (the "🔄 Update Daily Dashboard" menu item) for the day on screen
+    async function updateDailyDashboard() {
+      const btn = $("dayUpdate");
+      btn.disabled = true;
+      toast("Updating Daily Dashboard…", false, 60000);
+      setBusy(true);
+      try {
+        const res = await apiPost({ action: "updateDashboard", date: state.dashDate });
+        toast((res.result && res.result.msg) || "Daily Dashboard updated", false, 4000);
+        state.dash = null;
+        loadDashboard();
+      } catch (e) {
+        toast(e.message === "NO_CONFIG" ? "Connect in Settings first" : "Error: " + e.message, true, 6000);
+      } finally {
+        setBusy(false);
+        btn.disabled = false;
+      }
+    }
+
     /* ================= SETTINGS ================= */
     function updateFoot() {
       const c = cfg();
@@ -6026,6 +6050,7 @@ var qrcode = function() {
       $("dayPrev").addEventListener("click", () => shiftDay(-1));
       $("dayNext").addEventListener("click", () => shiftDay(1));
       $("dayToday").addEventListener("click", () => { state.dashDate = todayStr(); loadDashboard(); });
+      $("dayUpdate").addEventListener("click", updateDailyDashboard);
       $("dayLabelWrap").addEventListener("click", e => {
         e.preventDefault();
         const inp = $("dashDate");
