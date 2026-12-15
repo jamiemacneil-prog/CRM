@@ -4927,18 +4927,29 @@ var qrcode = function() {
         onSubmit: async () => {
           const v = $("dlgTaskDate").value;   // empty = Clear was tapped: the Task Date is removed
           if (!v && !cur) { toast("Pick a date first", true); return false; }
-          await apiPost({ action: "updateLead", row: lead.row, name: lead.name, patch: { extra: { X: v } } });
-          lead.extra = lead.extra || {};
-          lead.extra.X = v;
-          lead.taskDate = v;
-          store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
-          document.querySelectorAll(`[data-field="x:X"][data-row="${lead.row}"]`).forEach(inp => {
-            inp.value = v;
-            paintSheetDay(inp);
-            const cell = inp.closest(".c-x");
-            if (cell) cell.classList.toggle("is-empty", !v);
-          });
-          toast(v ? `Task Date saved: ${fmtDay(v, true)}` : "Task Date cleared");
+          // Show it straight away and save in the background (the sheet takes a few seconds:
+          // it recalculates and syncs Google Tasks); put the old date back if the save fails
+          const prevX = (lead.extra || {}).X, prevTask = lead.taskDate;
+          const show = (x, t) => {
+            lead.extra = lead.extra || {};
+            lead.extra.X = x;
+            lead.taskDate = t;
+            store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+            document.querySelectorAll(`[data-field="x:X"][data-row="${lead.row}"]`).forEach(inp => {
+              inp.value = x || "";
+              paintSheetDay(inp);
+              const cell = inp.closest(".c-x");
+              if (cell) cell.classList.toggle("is-empty", !x);
+            });
+          };
+          show(v, v);
+          toast("Saving Task Date…", false, 60000);
+          apiPost({ action: "updateLead", row: lead.row, name: lead.name, patch: { extra: { X: v } } })
+            .then(() => toast(v ? `Task Date saved: ${fmtDay(v, true)}` : "Task Date cleared"))
+            .catch(err => {
+              show(prevX, prevTask);
+              toast(err.message === "NO_CONFIG" ? "Connect in Settings first" : "Task Date not saved: " + err.message, true, 8000);
+            });
         }
       });
       const inp = $("dlgTaskDate");
