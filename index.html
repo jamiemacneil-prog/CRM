@@ -4990,7 +4990,7 @@ var qrcode = function() {
           // Show it straight away and close; the sheet saves in the background (Google can take a few seconds)
           const before = lead.notes;
           const stamp = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
-          lead.notes = `${stamp} - ${note}${before ? "\n" + before : ""}`;
+          lead.notes = `${stamp} - ${note}${before ? "\n\n" + before : ""}`;   // blank line between entries, like the sheet
           paintNotes(lead);
           toast("Note added — saving…");
           apiPost({ action: "addNote", row: lead.row, note })
@@ -5057,7 +5057,7 @@ var qrcode = function() {
             // Several lines: quote goes on its own lines, indented 4 spaces, with a blank line after it (same as the Apps Script)
             const multi = /\n/.test(message);
             const body = multi ? `Sent Text:\n${`"${message}"`.split(/\r?\n/).map(l => l.trim() ? "    " + l : "").join("\n")}\n` : `Sent Text: "${message}"`;
-            lead.notes = `${stamp} - ${body}` + (lead.notes ? "\n" + lead.notes : "");
+            lead.notes = `${stamp} - ${body}`.replace(/\s+$/, "") + (lead.notes ? "\n\n" + lead.notes : "");
           }
           toast(row ? "Text sent and logged" : "Text sent");
           rerender();
