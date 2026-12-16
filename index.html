@@ -3787,6 +3787,14 @@ var qrcode = function() {
     };
     const firstName = name => String(name || "").trim().split(/\s+/)[0] || "";
     const digits = s => String(s || "").replace(/\D/g, "");
+    // Call links in international format (tel:+19058692695): Phone Link and
+    // Android dialers handle it more reliably. 10 digits = North America (+1).
+    const telNumber = s => {
+      const d = digits(s);
+      if (d.length === 10) return "+1" + d;
+      if (d.length === 11 && d[0] === "1") return "+" + d;
+      return d;
+    };
 
     const STORE_DASH_CACHE = "lghc_crm_dash_cache";
     const store = {
@@ -4577,7 +4585,7 @@ var qrcode = function() {
     function oppRow(o) {
       const ph = digits(o.phone);
       const callBtn = ph
-        ? `<a class="ibtn call" href="tel:${esc(ph)}" aria-label="Call ${esc(o.name)}" title="Call ${esc(o.phone)}">${icon("phone", 18)}</a>`
+        ? `<a class="ibtn call" href="tel:${esc(telNumber(o.phone))}" aria-label="Call ${esc(o.name)}" title="Call ${esc(o.phone)}">${icon("phone", 18)}</a>`
         : `<span class="ibtn off">${icon("phone", 18)}</span>`;
       const textBtn = ph
         ? `<button class="ibtn text" data-act="sms" data-row="${o.row || 0}" data-name="${esc(o.name)}" data-phone="${esc(o.phone)}" aria-label="Text ${esc(o.name)}" title="Text ${esc(o.phone)}">${icon("text", 18)}</button>`
