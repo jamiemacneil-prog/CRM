@@ -1187,6 +1187,18 @@
       html .lrow > .c-tags, html .lrow > .c-tags:not(:has(> .c-type)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       html .lrow > .c-tags > div, html.theme-jamie .lrow > .c-tags > div { padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.35); justify-content: flex-start; }
 
+      /* Address and Notes: the same box and small heading as Type / Funnel (user 2026-12-20) */
+      html .lrow > div.c-addr:not(.c-tags):not(.c-ext), html .lrow > div.c-notes:not(.c-tags):not(.c-ext) {
+        display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 5px;
+        padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.35);
+      }
+      html .lrow > div.c-addr::before, html .lrow > div.c-notes::before { font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
+      html .lrow > div.c-addr::before { content: "Address"; }
+      html .lrow > div.c-notes::before { content: "Notes"; }
+      html .lrow > div.c-addr:not(.c-tags):not(.c-ext):not(:has(a)) { display: none; }
+      html .lrow > div.c-notes:not(.c-tags):not(.c-ext):not(:has(.notes, .note-add)) { display: none; }
+      html .lrow > div.c-notes .note-add { align-self: center; }
+
       /* Revenue, Paid, dates, checkboxes…: an even two-column grid, label above value */
       html .lrow > .c-ext { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
       html .lrow > .c-ext:empty, html .lrow > .c-ext:not(:has(> .c-x:not(.is-empty), > .c-x.k-bool)) { display: none; }
