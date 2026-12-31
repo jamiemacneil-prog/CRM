@@ -583,6 +583,7 @@
       .c-addr { grid-area: addr; }
       .c-tags { grid-area: tags; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
       .c-tags:not(:has(> .c-type)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* Type & Method hidden */
+      .c-cat::before { content: "Category"; }
       .c-type::before { content: "Type"; }
       .c-tags > div { display: flex; flex-direction: column; align-items: stretch; gap: 3px; min-width: 0; }
       .c-tags > div::before { font-size: 10.5px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.4px; }
@@ -847,6 +848,9 @@
     .c-x.k-currency .xval { font-size: 12px; }
     .c-x.k-date .cell-date { padding: 0; }
     html.theme-jamie .lrow > .c-ext > .c-x.k-currency, html.theme-jamie .lrow > .c-ext > .c-x.k-date { padding-left: 3px; padding-right: 3px; }
+    /* Category (column O): plain text, filled in by the sheet from the Product */
+    .ltable .lrow .c-cat { font-size: 12px; }
+    .ltable .lrow .c-cat .xval, .ltable .lrow .c-cat .dim { white-space: normal; line-height: 1.2; width: 100%; text-align: center; }
     /* Jamie theme: Type cell dark grey with orange text, like column P */
     html.theme-jamie .lrow .c-type { background: #434343; color: #f6b26b; }
     html.theme-jamie .lrow .c-type .pick { background: transparent !important; border: 0 !important; color: inherit !important; width: 100%; justify-content: center; }
@@ -990,7 +994,7 @@
     @media (min-width: 701px) {
       .lhead > div.center { text-align: center; justify-content: center; align-items: center; }
       .ltable .lrow > .c-when, .ltable .lrow > .c-addr,
-      .ltable .lrow > .c-tags > .c-type, .ltable .lrow > .c-tags > .c-funnel, .ltable .lrow > .c-tags > .c-method, .ltable .lrow > .c-tags > .c-prod,
+      .ltable .lrow > .c-tags > .c-cat, .ltable .lrow > .c-tags > .c-type, .ltable .lrow > .c-tags > .c-funnel, .ltable .lrow > .c-tags > .c-method, .ltable .lrow > .c-tags > .c-prod,
       .ltable .lrow > .c-ext > .x-T, .ltable .lrow > .c-ext > .x-U, .ltable .lrow > .c-ext > .x-V, .ltable .lrow > .c-ext > .x-W, .ltable .lrow > .c-ext > .x-X {
         text-align: center !important; justify-content: center !important; align-items: center !important;
       }
@@ -1185,6 +1189,7 @@
 
       /* Type / Funnel / Method / Product: two across */
       html .lrow > .c-tags, html .lrow > .c-tags:not(:has(> .c-type)) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      html .lrow > .c-tags:has(> .c-cat) > .c-prod { grid-column: span 2; }   /* five boxes: Product takes the last line */
       html .lrow > .c-tags > div, html.theme-jamie .lrow > .c-tags > div { padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(148, 163, 184, 0.35); justify-content: flex-start; }
 
       /* Address and Notes: the same box and small heading as Type / Funnel (user 2026-12-20) */
@@ -3946,6 +3951,7 @@ var qrcode = function() {
       status: "all",
       fProd: loadFilter("lghc_crm_product_filter"),
       fType: loadFilter("lghc_crm_type_filter"),
+      fCat: loadFilter("lghc_crm_category_filter"),
       fPay: loadFilter("lghc_crm_method_filter"),
       fFunnel: [],
       fSections: [],   // Working / Installs buttons: sections of the Jamie tab
@@ -4130,6 +4136,7 @@ var qrcode = function() {
         name,
         sub: "",
         type: lead ? lead.type || "" : "",
+        category: lead ? lead.category || "" : "",
         whenTop: isOOT ? String(r[2] || "").replace(/\n/g, " ") : (fmtDay(String(r[1] || "").slice(0, 10) || state.dashDate) || "—"),
         whenHtml: isOOT ? "" : sheetDayHtml(String(r[1] || "").slice(0, 10) || state.dashDate),
         whenSub: isOOT ? "" : fmtTime(r[2]),
@@ -4160,6 +4167,7 @@ var qrcode = function() {
         name: l.name,
         sub: "",
         type: l.type || "",
+        category: l.category || "",
         whenTop: whenDate ? fmtDay(whenDate) : "—",
         whenHtml: whenDate ? sheetDayHtml(whenDate) : "",
         whenSub: [whenLabel, time].filter(Boolean).join(" · "),
@@ -4191,7 +4199,7 @@ var qrcode = function() {
     // one group the eye button hides/shows. Task Date (X) always stays.
     // Bus KM (AG) and Vehicle (AP, shown under the Bus KM heading) go too.
     const MONEY_COLS = new Set(["T", "U", "V", "W", "Y", "Z", "AA", "AG", "AP"]);
-    // ...and the Type and Method columns (Pipeline only; Today keeps them)
+    // ...and the Category (O), Type and Method columns (Pipeline only; Today keeps them)
     const hideTM = () => state.hideMoney && !onToday();
     const extrasBefore = () => state.tab === "today" ? [] : state.columns.filter(c => colNum(c.col) < 28 && !(state.hideMoney && MONEY_COLS.has(c.col)));
     const onToday = () => state.tab === "today";
@@ -4242,7 +4250,7 @@ var qrcode = function() {
     function tableStyle() {
       const core = hideTM()
         ? [195, 94, 140, 152, 70, 70]               // Name, Date, Address, Contact, Funnel, Product
-        : [195, 94, 140, 152, 70, 70, 70, 70];      // Name, Date, Address, Contact, Type, Funnel, $ Method, Product
+        : [195, 94, 140, 152, 70, 70, 70, 70, 70];  // Name, Date, Address, Contact, Category, Type, Funnel, $ Method, Product
       const widths = core
         .concat(extrasBefore().map(colWidth))
         .concat([300])
@@ -4260,10 +4268,10 @@ var qrcode = function() {
       return `<div class="lhead">
         <div>Name</div><div class="center">${esc(whenLabel)}</div><div class="center">Address</div>
         <div class="center">Contact</div>${onToday()
-          ? `<div class="center">Type</div><div class="center">${esc(funnelLabel)}</div><div class="center">${esc(methodLabel)}</div><div class="center">Product</div>`
+          ? `<div class="center">Category</div><div class="center">Type</div><div class="center">${esc(funnelLabel)}</div><div class="center">${esc(methodLabel)}</div><div class="center">Product</div>`
           : hideTM()
             ? headLabel(funnelLabel) + headFilter("Product", "product")
-            : headFilter("Type", "type") + headLabel(funnelLabel) + headFilter(methodLabel, "payment") + headFilter("Product", "product")}
+            : headFilter("Category", "category") + headFilter("Type", "type") + headLabel(funnelLabel) + headFilter(methodLabel, "payment") + headFilter("Product", "product")}
         ${extrasBefore().map(xh).join("")}
         <div class="h-notes">Notes</div>
         ${onToday() ? "" : `<div class="h-links center" title="PDF Camera project · ComfortCalc quote"></div>`}
@@ -4274,6 +4282,14 @@ var qrcode = function() {
             : xh(c)).join("");
         })()}
       </div>`;
+    }
+    const categoryHtml = v => v ? `<span class="xval">${esc(v)}</span>` : `<span class="dim">—</span>`;
+    // Column O is a formula (Product → category), so the app never writes it. After a Product change this
+    // works out the new category from other customers with that product; the next refresh brings the sheet's own.
+    function categoryForProduct(product) {
+      const p = String(product || "").trim().toLowerCase();
+      const same = p && state.leads.find(l => l.category && String(l.product || "").trim().toLowerCase() === p);
+      return same ? same.category : "";
     }
     function cellSelect(o, field, value, cls, list, label) {
       const v = String(value ?? "");
@@ -4379,6 +4395,11 @@ var qrcode = function() {
               lead.extra.U = typeof value === "number" ? Math.round(value * 10) / 100 : "";
             }
           } else {
+            if (field === "product") {
+              lead.category = categoryForProduct(value);
+              const cat = el.closest(".lrow") && el.closest(".lrow").querySelector(".c-cat");
+              if (cat) cat.innerHTML = categoryHtml(lead.category);
+            }
             lead[field] = value;
           }
         }
@@ -4623,6 +4644,7 @@ var qrcode = function() {
           <div class="c-addr">${o.addr ? `<a href="${esc(mapsUrl(o.addr))}" target="_blank" rel="noopener">${icon("map", 15)}<span class="addr3" title="${esc(o.addr)}">${addrLines(o.addr).map(l => `<span>${esc(l)}</span>`).join("")}</span></a>` : `<span class="dim">—</span>`}</div>
           <div class="c-contact">${callBtn}${textBtn}${mailBtn}</div>
           <div class="c-tags">
+            ${hideTM() ? "" : `<div class="c-cat" title="Category (column O): the sheet fills this in from the Product">${categoryHtml(o.category)}</div>`}
             ${hideTM() ? "" : `<div class="c-type" data-v="${esc(String(o.type || "").trim().toLowerCase())}">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "type", o.type, "type")}</div>`}
             <div class="c-funnel" data-v="${esc(String(o.status || "").trim().toLowerCase())}">${o.paymentIsMoney ? `<span class="dim">—</span>` : cellSelect(o, "status", o.status, statusClass(o.status))}</div>
             ${hideTM() ? "" : `<div class="c-method" data-v="${esc(String(o.payment || "").trim().toLowerCase())}">${method}</div>`}
@@ -4671,7 +4693,7 @@ var qrcode = function() {
       const from = state.from, to = state.to;
       if (from && to && (!l.date || l.date < from || l.date > to)) return false;   // Jamie!C2:C3 only filters when both dates are set
       const hit = (list, v) => !list.length || list.includes(String(v || "").trim().toLowerCase());
-      if (!hit(state.fProd, l.product) || !hit(state.fType, l.type) || !hit(state.fPay, l.payment)) return false;
+      if (!hit(state.fProd, l.product) || !hit(state.fType, l.type) || !hit(state.fCat, l.category) || !hit(state.fPay, l.payment)) return false;
       if (!q) return true;
       const qDigits = digits(q);
       const hay = `${l.name} ${l.status} ${l.phone} ${l.email} ${l.addr} ${l.product} ${l.notes}`.toLowerCase();
@@ -4727,6 +4749,7 @@ var qrcode = function() {
     // Product filter in the Product heading: every product customers have
     // Heading on top, filter box underneath (Type, Funnel, Method, Product). Several values can be picked.
     const HEAD_FILTER = {
+      category: { key: "fCat",   store: "lghc_crm_category_filter" },
       type:    { key: "fType",   store: "lghc_crm_type_filter" },
       status:  { key: "fFunnel" },   // same list as the status chips
       payment: { key: "fPay",    store: "lghc_crm_method_filter" },
@@ -4845,7 +4868,7 @@ var qrcode = function() {
       if (!groups.length) box.innerHTML = `<div class="empty">${searching ? "No matches." : "No rows to show."}</div>`;
       // Draw the rows a screenful at a time: thousands of rows (Roll-up off) at once took many seconds.
       // Same filters as last time (a note saved, a field changed): keep as many rows as were showing, so the page doesn't jump.
-      const sig = JSON.stringify([state.rollup, state.fFunnel, state.fSections, $("leadQ").value.trim(), state.fProd, state.fType, state.fPay, state.from, state.to, state.hideMoney]);
+      const sig = JSON.stringify([state.rollup, state.fFunnel, state.fSections, $("leadQ").value.trim(), state.fProd, state.fCat, state.fType, state.fPay, state.from, state.to, state.hideMoney]);
       const keep = pipeDraw.sig === sig ? pipeDraw.shown : 0;
       pipeDraw = { sig, shown: 0, searching, parts: groups.map((key, i) => ({ list: byKey[key], done: 0, table: box.querySelector(`.ltable[data-sec-idx="${i}"]`) })) };
       drawMoreRows(Math.max(PIPE_FIRST_ROWS, keep));
@@ -4874,7 +4897,7 @@ var qrcode = function() {
       const b = $("clearAllBtn");
       if (!b) return;
       const armed = Boolean($("leadQ").value.trim() || state.from || state.to || !state.rollup ||
-        state.fFunnel.length || state.fSections.length || state.fProd.length || state.fType.length || state.fPay.length);
+        state.fFunnel.length || state.fSections.length || state.fProd.length || state.fType.length || state.fCat.length || state.fPay.length);
       b.classList.toggle("armed", armed);
     }
     const PIPE_FIRST_ROWS = 40, PIPE_MORE_ROWS = 80;
@@ -5187,6 +5210,7 @@ var qrcode = function() {
           // values back and reopen the popup with what was typed.
           const undo = { ...l, extra: { ...(l.extra || {}) } };
           Object.assign(l, next);
+          if ("product" in patch) l.category = categoryForProduct(next.product);
           if (patch.extra) {
             l.extra = Object.assign({}, l.extra || {}, patch.extra);
             if ("W" in patch.extra) l.installDate = patch.extra.W;
@@ -6086,7 +6110,7 @@ var qrcode = function() {
         const b = $("moneyBtn");
         b.innerHTML = icon(state.hideMoney ? "eyeOff" : "eye", 20);
         b.classList.toggle("off", state.hideMoney);
-        const what = "Type, Method, Revenue, Comission, Paid, Install Date, the Status / Inquired / Paid ticks and Bus KM";
+        const what = "Category, Type, Method, Revenue, Comission, Paid, Install Date, the Status / Inquired / Paid ticks and Bus KM";
         b.title = (state.hideMoney ? "Show " : "Hide ") + what;
         b.setAttribute("aria-label", b.title);
         b.setAttribute("aria-pressed", String(state.hideMoney));
@@ -6104,6 +6128,7 @@ var qrcode = function() {
         state.hideMoney = !state.hideMoney;
         store.set("lghc_crm_hide_money", state.hideMoney ? "1" : "0");
         if (state.hideMoney) {   // no filtering by a column you can't see
+          state.fCat = []; store.set("lghc_crm_category_filter", "[]");
           state.fType = []; store.set("lghc_crm_type_filter", "[]");
           state.fPay = []; store.set("lghc_crm_method_filter", "[]");
         }
@@ -6246,8 +6271,8 @@ var qrcode = function() {
         clearTimeout(qTimer);
         $("leadQ").value = ""; syncQClear();
         state.fFunnel = []; state.fSections = [];
-        state.fProd = []; state.fType = []; state.fPay = [];
-        store.set("lghc_crm_product_filter", "[]"); store.set("lghc_crm_type_filter", "[]"); store.set("lghc_crm_method_filter", "[]");
+        state.fProd = []; state.fCat = []; state.fType = []; state.fPay = [];
+        store.set("lghc_crm_product_filter", "[]"); store.set("lghc_crm_category_filter", "[]"); store.set("lghc_crm_type_filter", "[]"); store.set("lghc_crm_method_filter", "[]");
         state.rollup = true;
         $("rollupBtn").classList.add("on");
         if (state.from || state.to) setRange("", "");   // also clears Jamie C2:C3, as the × does
