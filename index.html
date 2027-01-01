@@ -3977,6 +3977,7 @@ var qrcode = function() {
       leads: [],
       leadsTag: "",   // the server's fingerprint of state.leads ("" = ask for the full list)
       leadsLoaded: false,
+      pending: [],    // new leads shown straight away while the sheet is still saving them
       rollup: true,
       status: "all",
       fProd: loadFilter("lghc_crm_product_filter"),
@@ -4092,6 +4093,7 @@ var qrcode = function() {
         try { cached = JSON.parse(store.get(STORE_DASH_CACHE, "null")); } catch (_) {}
         if (cached && cached.date === state.dashDate && Array.isArray(cached.sections)) {
           state.dash = cached;
+          addPendingToDash();
           renderDashboard();
         } else {
           box.innerHTML = `<div class="banner loading-msg">Loading…</div>`;
@@ -4106,6 +4108,7 @@ var qrcode = function() {
         if (want !== state.dashDate) return;
         state.dash = { date: want, sections: data.sections || [] };
         store.set(STORE_DASH_CACHE, JSON.stringify(state.dash));
+        addPendingToDash();
         renderDashboard();
       } catch (e) {
         // Keep the saved copy on screen if there is one; otherwise say what went wrong
@@ -4143,7 +4146,7 @@ var qrcode = function() {
       const secs = (state.dash && state.dash.sections) || [];
       const label = t => String(t || "").replace(/^Todays\s+/i, "");
       $("stats").innerHTML = secs.map(s => `<div class="stat"><b>${(s.rows || []).length}</b><span>${esc(label(s.title))}</span></div>`).join("");
-      $("todayContainer").innerHTML = secs.map(sec => {
+      const html = secs.map(sec => {
         const rows = sec.rows || [];
         const isOOT = /out of term/i.test(sec.title);
         // Header always shows; an empty section gets its message as a row under it
@@ -4153,6 +4156,8 @@ var qrcode = function() {
           : `<div class="ltable today-body today-empty"><div class="empty-row">${esc(sec.errorMsg || "Nothing here")}</div></div>`);
         return `<div class="section"><div class="section-head"><h2>${esc(label(sec.title))}</h2><span class="count">${rows.length}</span></div>${body}</div>`;
       }).join("") + datalistsHtml();
+      const box = $("todayContainer");
+      if (box._drawn !== html || !box.querySelector(".section")) { box.innerHTML = html; box._drawn = html; }   // same as on screen: leave it
     }
     function dashToOpp(r, isOOT, sheetRow) {
       // Row shape from buildDashboardSections_: [name, date, time|age, phone, email, address, product, notes, rent, link]
@@ -4195,7 +4200,7 @@ var qrcode = function() {
       return {
         row: l.row,
         name: l.name,
-        sub: "",
+        sub: l.pending ? "Saving…" : "",
         type: l.type || "",
         category: l.category || "",
         whenTop: whenDate ? fmtDay(whenDate) : "—",
@@ -4437,7 +4442,7 @@ var qrcode = function() {
           el.parentElement.className = "pick " + statusClass(value) + (el.parentElement.classList.contains("wrap") ? " wrap" : "");
           renderChips();
         }
-        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads }));
+        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads.filter(l => !l.pending) }));
         let shown = value === true ? "✓" : value === false ? "cleared" : (value === "" ? "blank" : value);
         if (meta && meta.kind === "currency" && typeof value === "number") shown = fmtExtra(meta, value);
         toast(`${label} saved: ${shown}`);
@@ -4701,16 +4706,16 @@ var qrcode = function() {
         // everyone; Roll-up only hides on screen. "have": the server skips the list when ours is still current
         const data = await apiGet({ action: "leads", rollup: false, have: state.leads.length && state.leadsTag ? state.leadsTag : undefined });
         if (!data.unchanged) {
-          state.leads = data.leads || [];
+          state.leads = withPending(data.leads || []);
           state.leadsTag = String(data.leadsTag || "");
         }
         state.leadsLoaded = true;
         if (data.options) { state.options = data.options; store.set(STORE_OPTIONS, JSON.stringify(data.options)); }
         if (data.dateRange) applySheetRange(data.dateRange);
         if (Array.isArray(data.columns)) { state.columns = normalizeColumns(data.columns); store.set(STORE_COLUMNS, JSON.stringify(state.columns)); }
-        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: state.leadsTag, leads: state.leads }));
+        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: state.pending.length ? "" : state.leadsTag, leads: state.leads.filter(l => !l.pending) }));
         loadCcQuotes();   // ComfortCalc quotes (at most every 2 minutes)
-        if (state.tab === "pipeline") renderPipeline();
+        if (state.tab === "pipeline") renderPipeline(true);   // only if something changed
         if (state.tab === "today" && state.dash && state.dash.date === state.dashDate) renderDashboard();
       } catch (e) {
         if (!quiet && state.tab === "pipeline") {
@@ -4720,6 +4725,50 @@ var qrcode = function() {
       } finally {
         setBusy(false);
       }
+    }
+    /* A lead that was just added shows at once, without buttons, until the sheet has saved and sorted it
+       (it has no row number before that, so nothing can be written to the wrong customer). */
+    const sameLead = (a, b) => String(a.name).trim().toLowerCase() === String(b.name).trim().toLowerCase() && String(a.date || "") === String(b.date || "");
+    function withPending(leads) {
+      const out = leads.filter(l => !l.pending);
+      state.pending.forEach(p => {
+        if (out.some(l => sameLead(l, p))) return;
+        const at = out.findIndex(l => l.section === p.section);
+        out.splice(at < 0 ? 0 : at, 0, p);   // top of its group
+      });
+      return out;
+    }
+    // The group most leads with this status are in (upcoming ones first); the sheet's own sort has the final say
+    function likelySection(status) {
+      const st = String(status || "").trim().toLowerCase(), today = todayStr();
+      const same = state.leads.filter(l => !l.pending && String(l.status || "").trim().toLowerCase() === st);
+      const near = same.filter(l => l.date >= today);
+      const n = {};
+      (near.length ? near : same).forEach(l => { const k = l.section || ""; n[k] = (n[k] || 0) + 1; });
+      const best = Object.keys(n).sort((a, b) => n[b] - n[a])[0];
+      return best !== undefined ? best : (/^appt/.test(st) ? "APPOINTMENTS" : "");
+    }
+    // Today's list: add the ones being saved for the day on screen
+    function addPendingToDash() {
+      const sec = state.dash && (state.dash.sections || []).find(x => /appointments/i.test(x.title));
+      if (!sec) return;
+      sec.rows = sec.rows || [];
+      sec.sheetRows = sec.sheetRows || sec.rows.map(() => 0);
+      state.pending.forEach(p => {
+        if (p.date !== state.dash.date || /^(dead|return|canceled order)$/i.test(p.status)) return;
+        if (sec.rows.some(r => String(r[0]).trim().toLowerCase() === p.name.toLowerCase())) return;
+        const t = r => (typeof r[2] === "number" ? r[2] : 999);
+        const row = [p.name, p.date, p.timeFraction === null ? "" : p.timeFraction, p.phone, p.email, p.addr, p.product, p.notes, ""];
+        const at = sec.rows.findIndex(r => t(r) > t(row));
+        const i = at < 0 ? sec.rows.length : at;
+        sec.rows.splice(i, 0, row);
+        sec.sheetRows.splice(i, 0, 0);
+      });
+    }
+    function showPending() {
+      state.leads = withPending(state.leads);
+      if (state.tab === "pipeline") renderPipeline();
+      if (state.tab === "today" && state.dash && state.dash.date === state.dashDate) { addPendingToDash(); renderDashboard(); }
     }
     // Date range, search box and Product filter (everything except the status buttons)
     function baseMatch(l) {
@@ -4865,13 +4914,17 @@ var qrcode = function() {
       });
       return { close };
     })();
-    function renderPipeline() {
+    function renderPipeline(onlyIfChanged = false) {
       renderChips();
       paintClearBtn();
       const box = $("pipelineContainer");
       if (!hasCfg() && !state.leads.length) { box.innerHTML = noConfigBanner(); return; }
       if (!state.leads.length) return;
       const rows = visibleLeads();
+      // A refresh that brought nothing new leaves the screen alone
+      const drawn = JSON.stringify([rows, state.columns, state.options, state.hideMoney, state.tab]);
+      if (onlyIfChanged && pipeDraw.drawn === drawn && box.querySelector(".pipe-head")) { updateSub(); return; }
+      const scrollY = window.scrollY;
       // Keep the Jamie tab's own order: sections appear in the order their header rows do,
       // and rows stay in the order sortJamie_ left them.
       const groups = [];
@@ -4904,13 +4957,14 @@ var qrcode = function() {
       // Same filters as last time (a note saved, a field changed): keep as many rows as were showing, so the page doesn't jump.
       const sig = JSON.stringify([state.rollup, state.fFunnel, state.fSections, $("leadQ").value.trim(), state.fProd, state.fCat, state.fType, state.fPay, state.from, state.to, state.hideMoney]);
       const keep = pipeDraw.sig === sig ? pipeDraw.shown : 0;
-      pipeDraw = { sig, shown: 0, searching, parts: groups.map((key, i) => ({ list: byKey[key], done: 0, table: box.querySelector(`.ltable[data-sec-idx="${i}"]`) })) };
+      pipeDraw = { sig, drawn, shown: 0, searching, parts: groups.map((key, i) => ({ list: byKey[key], done: 0, table: box.querySelector(`.ltable[data-sec-idx="${i}"]`) })) };
       drawMoreRows(Math.max(PIPE_FIRST_ROWS, keep));
       if (state.scrollX) box.querySelectorAll(".ltable").forEach(t => { t.scrollLeft = state.scrollX; });
       box.classList.toggle("has-km", extrasAfter().some(c => c.col === "AG"));
       const hw = box.querySelector(".pipe-head-wrap");
       document.documentElement.style.setProperty("--pipe-headrow-h", (hw ? hw.offsetHeight : 0) + "px");
       setKmShift();
+      if (keep && window.scrollY !== scrollY) window.scrollTo(0, scrollY);
       watchPipeEnd();
       updateSub();
     }
@@ -4934,7 +4988,8 @@ var qrcode = function() {
         state.fFunnel.length || state.fSections.length || state.fProd.length || state.fType.length || state.fCat.length || state.fPay.length);
       b.classList.toggle("armed", armed);
     }
-    const PIPE_FIRST_ROWS = 40, PIPE_MORE_ROWS = 80;
+    const PIPE_FIRST_ROWS = 150,   // covers every group with Roll-up on, so none shows empty first
+       PIPE_MORE_ROWS = 80;
     let pipeDraw = { sig: "", shown: 0, parts: [] };
     // Add the next rows, in sheet order; a closed section waits until it's opened
     function drawMoreRows(n) {
@@ -5011,7 +5066,7 @@ var qrcode = function() {
             lead.extra = lead.extra || {};
             lead.extra.X = x;
             lead.taskDate = t;
-            store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads }));
+            store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads.filter(l => !l.pending) }));
             document.querySelectorAll(`[data-field="x:X"][data-row="${lead.row}"]`).forEach(inp => {
               inp.value = x || "";
               paintSheetDay(inp);
@@ -5072,7 +5127,7 @@ var qrcode = function() {
           toast("Note added — saving…");
           apiSave({ action: "addNote", row: lead.row, note })
             .then(() => {
-              store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads }));
+              store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads.filter(l => !l.pending) }));
               toast("Note saved");
             })
             .catch(e => {
@@ -5317,7 +5372,7 @@ var qrcode = function() {
       }
     }
     function rerender() {
-      store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads }));
+      store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads.filter(l => !l.pending) }));
       if (state.tab === "pipeline") renderPipeline();
       if (state.tab === "today") loadDashboard();
     }
@@ -5409,12 +5464,28 @@ var qrcode = function() {
       toast(`Saving ${name}…`, false, 60000);
       if (saveClose) switchTab("pipeline");
       else $("fName").focus();
-      // The list is fetched once the sheet has also been sorted (that moves the new row)
-      apiSave({ action: "createLead", lead }, () => loadLeads(true))
+      // Show it now; the sheet's own copy replaces it once it's saved and sorted (that moves the new row)
+      const tm = /^(\d{1,2}):(\d{2})/.exec(lead.time);
+      const p = {
+        pending: true, row: null, name, date: lead.rawDate || todayStr(),
+        timeFraction: tm ? (Number(tm[1]) + Number(tm[2]) / 60) / 24 : null,
+        section: likelySection(lead.funnel), status: lead.funnel, type: lead.type, product: lead.prod,
+        category: categoryForProduct(lead.prod), payment: lead.payment, phone: lead.phone, email: lead.email,
+        addr: lead.addr, notes: lead.notes, installDate: "", taskDate: "", group: "", km: "", extra: {}
+      };
+      state.pending.push(p);
+      showPending();
+      const settle = () => { state.pending = state.pending.filter(x => x !== p); };
+      apiSave({ action: "createLead", lead }, () => { settle(); loadLeads(true); })
         .then(() => {
           toast(`${name} added`);
+          if (state.tab === "today") loadDashboard();
         })
         .catch(e => {
+          settle();
+          state.leads = state.leads.filter(x => x !== p);
+          if (state.tab === "pipeline") renderPipeline();
+          if (state.tab === "today") loadDashboard();
           const blank = !$("fName").value.trim();
           if (blank) {
             const pick = (id, v) => {   // dropdowns: add the value back if the list was rebuilt without it
