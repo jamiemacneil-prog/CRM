@@ -3909,7 +3909,19 @@ var qrcode = function() {
       if (!data.ok) throw new Error(data.error || "Server error.");
       return data;
     }
-    async function apiGet(params = {}) {
+    // The same request made twice at once (e.g. on opening the app) shares one answer.
+    // Any save starts a new round, so a reload after a save always gets fresh data.
+    const inFlight = new Map();
+    let writeRound = 0;
+    function apiGet(params = {}) {
+      const c = cfg();
+      const id = JSON.stringify([writeRound, c.url, c.key, params]);
+      if (inFlight.has(id)) return inFlight.get(id);
+      const p = apiGetNow(params).finally(() => inFlight.delete(id));
+      inFlight.set(id, p);
+      return p;
+    }
+    async function apiGetNow(params = {}) {
       const { url, key } = cfg();
       if (!url || !key) throw new Error("NO_CONFIG");
       const u = new URL(url);
@@ -3928,12 +3940,29 @@ var qrcode = function() {
     async function apiPost(payload = {}) {
       const { url, key } = cfg();
       if (!url || !key) throw new Error("NO_CONFIG");
-      return readJson(await fetch(url, {
-        method: "POST",
-        redirect: "follow",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify({ apiKey: key, ...payload })
-      }));
+      writeRound++;
+      state.leadsTag = "";   // what's on screen may now differ from the sheet: ask for the full list next time
+      try {
+        return await readJson(await fetch(url, {
+          method: "POST",
+          redirect: "follow",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ apiKey: key, ...payload })
+        }));
+      } finally { writeRound++; state.leadsTag = ""; }
+    }
+    // Saves that touch Calendar or Tasks: the sheet is saved first and answers, then the sync runs in a
+    // second request. If that one is lost, the row is already queued for Master Sync.
+    // onFinished (optional) runs once the second request is done, or right away when there isn't one.
+    async function apiSave(payload, onFinished) {
+      const res = await apiPost({ ...payload, defer: true });
+      const done = () => { if (onFinished) onFinished(); };
+      if (res.followUp) {
+        apiPost(res.followUp)
+          .catch(e => { console.warn("Calendar/Tasks sync", e); toast("Saved, but Calendar/Tasks didn't sync. Run Master Sync.", true, 7000); })
+          .then(done);
+      } else done();
+      return res;
     }
 
     /* ================= STATE ================= */
@@ -3946,6 +3975,7 @@ var qrcode = function() {
     const state = {
       tab: "today",
       leads: [],
+      leadsTag: "",   // the server's fingerprint of state.leads ("" = ask for the full list)
       leadsLoaded: false,
       rollup: true,
       status: "all",
@@ -3984,7 +4014,7 @@ var qrcode = function() {
     const opts = key => (state.options[key] && state.options[key].length ? state.options[key] : DEFAULT_OPTIONS[key]);
     try {
       const cached = JSON.parse(store.get(STORE_LEADS, "null"));
-      if (cached && Array.isArray(cached.leads)) state.leads = cached.leads;
+      if (cached && Array.isArray(cached.leads)) { state.leads = cached.leads; state.leadsTag = String(cached.tag || ""); }
     } catch (_) {}
     const IS_IPAD = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     // Number boxes: phone/Android get the system number keyboard; iPad has none, so it gets our own pad
@@ -4071,12 +4101,12 @@ var qrcode = function() {
       setBusy(true);
       try {
         const want = state.dashDate;
+        if (!state.leadsLoaded) loadLeads(true);   // alongside Today, not after it
         const data = await apiGet({ action: "dashboard", date: want });
         if (want !== state.dashDate) return;
         state.dash = { date: want, sections: data.sections || [] };
         store.set(STORE_DASH_CACHE, JSON.stringify(state.dash));
         renderDashboard();
-        if (!state.leadsLoaded) loadLeads(true);
       } catch (e) {
         // Keep the saved copy on screen if there is one; otherwise say what went wrong
         if (!state.dash || state.dash.date !== state.dashDate) box.innerHTML = errBanner(e.message);
@@ -4384,7 +4414,7 @@ var qrcode = function() {
       if (field === "status" && isFutureFollowUp(value) && !isFutureFollowUp(prev)) openTaskDate(row);
       el.disabled = true;
       try {
-        await apiPost({ action: "updateLead", row, name: lead ? lead.name : "", patch: isExtra ? { extra: { [col]: value } } : { [field]: value } });
+        await apiSave({ action: "updateLead", row, name: lead ? lead.name : "", patch: isExtra ? { extra: { [col]: value } } : { [field]: value } });
         if (lead) {
           if (isExtra) {
             lead.extra = lead.extra || {};
@@ -4407,7 +4437,7 @@ var qrcode = function() {
           el.parentElement.className = "pick " + statusClass(value) + (el.parentElement.classList.contains("wrap") ? " wrap" : "");
           renderChips();
         }
-        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads }));
         let shown = value === true ? "✓" : value === false ? "cleared" : (value === "" ? "blank" : value);
         if (meta && meta.kind === "currency" && typeof value === "number") shown = fmtExtra(meta, value);
         toast(`${label} saved: ${shown}`);
@@ -4668,16 +4698,20 @@ var qrcode = function() {
       }
       setBusy(true);
       try {
-        const data = await apiGet({ action: "leads", rollup: false });   // everyone; Roll-up only hides on screen
-        state.leads = data.leads || [];
+        // everyone; Roll-up only hides on screen. "have": the server skips the list when ours is still current
+        const data = await apiGet({ action: "leads", rollup: false, have: state.leads.length && state.leadsTag ? state.leadsTag : undefined });
+        if (!data.unchanged) {
+          state.leads = data.leads || [];
+          state.leadsTag = String(data.leadsTag || "");
+        }
         state.leadsLoaded = true;
         if (data.options) { state.options = data.options; store.set(STORE_OPTIONS, JSON.stringify(data.options)); }
         if (data.dateRange) applySheetRange(data.dateRange);
         if (Array.isArray(data.columns)) { state.columns = normalizeColumns(data.columns); store.set(STORE_COLUMNS, JSON.stringify(state.columns)); }
-        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+        store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: state.leadsTag, leads: state.leads }));
         loadCcQuotes();   // ComfortCalc quotes (at most every 2 minutes)
         if (state.tab === "pipeline") renderPipeline();
-        if (state.tab === "today" && state.dash) renderDashboard();
+        if (state.tab === "today" && state.dash && state.dash.date === state.dashDate) renderDashboard();
       } catch (e) {
         if (!quiet && state.tab === "pipeline") {
           if (state.leads.length) { renderPipeline(); toast(e.message === "NO_CONFIG" ? "Not connected" : e.message, true, 5000); }
@@ -4977,7 +5011,7 @@ var qrcode = function() {
             lead.extra = lead.extra || {};
             lead.extra.X = x;
             lead.taskDate = t;
-            store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+            store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads }));
             document.querySelectorAll(`[data-field="x:X"][data-row="${lead.row}"]`).forEach(inp => {
               inp.value = x || "";
               paintSheetDay(inp);
@@ -4987,7 +5021,7 @@ var qrcode = function() {
           };
           show(v, v);
           toast("Saving Task Date…", false, 60000);
-          apiPost({ action: "updateLead", row: lead.row, name: lead.name, patch: { extra: { X: v } } })
+          apiSave({ action: "updateLead", row: lead.row, name: lead.name, patch: { extra: { X: v } } })
             .then(() => toast(v ? `Task Date saved: ${fmtDay(v, true)}` : "Task Date cleared"))
             .catch(err => {
               show(prevX, prevTask);
@@ -5036,9 +5070,9 @@ var qrcode = function() {
           lead.notes = `${stamp} - ${note}${before ? "\n\n" + before : ""}`;   // blank line between entries, like the sheet
           paintNotes(lead);
           toast("Note added — saving…");
-          apiPost({ action: "addNote", row: lead.row, note })
+          apiSave({ action: "addNote", row: lead.row, note })
             .then(() => {
-              store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+              store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads }));
               toast("Note saved");
             })
             .catch(e => {
@@ -5093,7 +5127,7 @@ var qrcode = function() {
             }
           }
           toast("Sending text…");
-          await apiPost({ action: "sendSms", row: Number(row) || 0, phone, message });
+          await apiSave({ action: "sendSms", row: Number(row) || 0, phone, message });
           const lead = leadByRow(row);
           if (lead) {
             const stamp = new Date().toLocaleDateString("en-US", { month: "2-digit", day: "2-digit", year: "numeric" });
@@ -5222,7 +5256,7 @@ var qrcode = function() {
           }
           rerender();
           toast("Saving…", false, 60000);
-          apiPost({ action: "updateLead", row: l.row, name: undo.name, patch })
+          apiSave({ action: "updateLead", row: l.row, name: undo.name, patch })
             .then(() => { toast("Saved to the Jamie sheet"); loadLeads(true); })
             .catch(err => {
               Object.keys(l).forEach(k => { if (!(k in undo)) delete l[k]; });
@@ -5283,7 +5317,7 @@ var qrcode = function() {
       }
     }
     function rerender() {
-      store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), leads: state.leads }));
+      store.set(STORE_LEADS, JSON.stringify({ at: Date.now(), tag: "", leads: state.leads }));
       if (state.tab === "pipeline") renderPipeline();
       if (state.tab === "today") loadDashboard();
     }
@@ -5375,10 +5409,10 @@ var qrcode = function() {
       toast(`Saving ${name}…`, false, 60000);
       if (saveClose) switchTab("pipeline");
       else $("fName").focus();
-      apiPost({ action: "createLead", lead })
+      // The list is fetched once the sheet has also been sorted (that moves the new row)
+      apiSave({ action: "createLead", lead }, () => loadLeads(true))
         .then(() => {
           toast(`${name} added`);
-          loadLeads(true);   // fetch the list now that the sheet has the new row
         })
         .catch(e => {
           const blank = !$("fName").value.trim();
